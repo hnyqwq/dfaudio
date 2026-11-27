@@ -12,7 +12,6 @@
 /.appanalyzer
 /.atomcode
 AGENTS.md
-build_profile.json5
 build-profile.json5
 /models/
 /tmp-model/

@@ -1,4 +1,4 @@
-# 星河星语
+# 星河星语 Xinghe Xingyu
 
 HarmonyOS（鸿蒙）端音频库浏览与离线语音识别应用。对大体量 WwiseAudio 音频导出目录（约 7.6 万条 / 16GB 级别）进行全量分类入库、按分区树浏览试听、离线 Whisper 语音识别，并提供变速变调播放与识别结果导入导出。
 
@@ -6,7 +6,7 @@ HarmonyOS（鸿蒙）端音频库浏览与离线语音识别应用。对大体�
 
 与桌面版共用同一套数据结构与识别结果交换格式，两端互通。
 
-## 功能特性
+## 功能特性 Features
 
 ### 导入与索引
 - **任意 zip 压缩包导入**：不挑压缩包内部结构，导入后自动枚举条目、提取元信息入库
@@ -33,7 +33,7 @@ HarmonyOS（鸿蒙）端音频库浏览与离线语音识别应用。对大体�
 - 导入前先预演（命中/将更新计数），确认后写库
 - 配对键 `(FileName, Size)` 与桌面版一致，双份自动同步
 
-## 服务器部署
+## 服务器部署 Server Deployment
 
 App 通过 `manifest.json` 检测服务器上的可用资源，格式如下：
 
@@ -64,7 +64,7 @@ App 通过 `manifest.json` 检测服务器上的可用资源，格式如下：
 - 检测标准：HTTP 2xx 才算可用，404/超时一律显示「暂无可用」
 - zip 分卷说明：每个分卷必须是**独立完整的 zip**（不能用切割式分卷），建议每卷 2GB
 
-## 本地构建
+## 本地构建 Build
 
 ```bash
 export DEVECO_SDK_HOME="<DevEco Studio 安装目录>/sdk"
@@ -75,7 +75,7 @@ export DEVECO_SDK_HOME="<DevEco Studio 安装目录>/sdk"
 - 构建产物：`entry/build/default/outputs/default/entry-default-signed.hap`（需配置签名）
 - 原生库：`entry/src/main/cpp/`（zip 解析 + whisper.cpp 桥接，CMake 构建，arm64-v8a）
 
-## 项目结构
+## 项目结构 Project Structure
 
 ```
 entry/src/main/
@@ -96,14 +96,14 @@ entry/src/main/
 └─ resources/                       # 中英双语文案（无硬编码）
 ```
 
-## 注意事项
+## 注意事项 Notes
 
 - 识别模型体积较大（465MB~3GB），建议 Wi-Fi 环境下载；下载支持断点续传
 - 手机存储需预留模型 + 素材的空间（分卷导入按需进行）
 - whisper 推理使用设备 CPU，medium 模型速度较慢，优先建议 small 及以下
 - 识别结果交换文件键 `Format` 保持不变，与 PC 版互导不受应用改名影响
 
-## 开源协议
+## LICENSE
 
 本项目遵循原项目 [DFAudioStudio](https://github.com/pufferpan/DFAudioStudio) 的 **MIT 协议**开源，感谢原作者 [pufferpan](https://github.com/pufferpan) 的贡献。
 
