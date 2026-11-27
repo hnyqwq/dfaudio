@@ -1,0 +1,352 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Xinghe Xingyu"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Xinghe Xingyu — audio library browsing and speech recognition"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Xinghe Xingyu"
+    },
+    {
+      "name": "tab_overview",
+      "value": "Overview"
+    },
+    {
+      "name": "tab_browse",
+      "value": "Browse"
+    },
+    {
+      "name": "tab_recognize",
+      "value": "Recognize"
+    },
+    {
+      "name": "title_overview",
+      "value": "Overview"
+    },
+    {
+      "name": "title_browse",
+      "value": "Browse"
+    },
+    {
+      "name": "title_recognize",
+      "value": "Recognize"
+    },
+    {
+      "name": "settings",
+      "value": "Settings"
+    },
+    {
+      "name": "stat_imported",
+      "value": "Indexed"
+    },
+    {
+      "name": "stat_recognized",
+      "value": "Recognized"
+    },
+    {
+      "name": "import_title",
+      "value": "Import"
+    },
+    {
+      "name": "import_zip",
+      "value": "Import zip archives"
+    },
+    {
+      "name": "import_transcripts",
+      "value": "Import transcripts (JSON)"
+    },
+    {
+      "name": "full_scan",
+      "value": "Full scan (sandbox audio/)"
+    },
+    {
+      "name": "importing",
+      "value": "Importing…"
+    },
+    {
+      "name": "scanning",
+      "value": "Scanning…"
+    },
+    {
+      "name": "sample_zips_title",
+      "value": "Sample archives"
+    },
+    {
+      "name": "source_local",
+      "value": "Local"
+    },
+    {
+      "name": "source_server",
+      "value": "Server"
+    },
+    {
+      "name": "pick_zip_btn",
+      "value": "Pick a zip file to import"
+    },
+    {
+      "name": "select_part",
+      "value": "Select a part to download & import"
+    },
+    {
+      "name": "check_zips",
+      "value": "Detect sample archives"
+    },
+    {
+      "name": "recheck",
+      "value": "Re-check"
+    },
+    {
+      "name": "no_sample_zips",
+      "value": "No sample archives available"
+    },
+    {
+      "name": "download_import",
+      "value": "Download & import"
+    },
+    {
+      "name": "checking",
+      "value": "Checking…"
+    },
+    {
+      "name": "download_status",
+      "value": "Downloading %1$d%%"
+    },
+    {
+      "name": "download_failed",
+      "value": "Download failed"
+    },
+    {
+      "name": "parts_title",
+      "value": "Split archives (server)"
+    },
+    {
+      "name": "check_parts",
+      "value": "Detect split archives"
+    },
+    {
+      "name": "no_parts",
+      "value": "No sample archives available"
+    },
+    {
+      "name": "parts_found",
+      "value": "Found %1$d parts:"
+    },
+    {
+      "name": "parts_processing",
+      "value": "Processing…"
+    },
+    {
+      "name": "download_all_parts",
+      "value": "Download all parts & scan"
+    },
+    {
+      "name": "part_status",
+      "value": "Part %1$d/%2$d: %3$s"
+    },
+    {
+      "name": "parts_done",
+      "value": "All parts scanned"
+    },
+    {
+      "name": "parts_none",
+      "value": "Done (no valid data)"
+    },
+    {
+      "name": "parts_failed",
+      "value": "Download/scan failed"
+    },
+    {
+      "name": "logs",
+      "value": "Logs"
+    },
+    {
+      "name": "no_logs",
+      "value": "No logs"
+    },
+    {
+      "name": "server_prefix",
+      "value": "Server: %1$s"
+    },
+    {
+      "name": "model_title",
+      "value": "Model"
+    },
+    {
+      "name": "model_not_found",
+      "value": "No model found: put ggml-*.bin into files/models/, or import manually / download from server"
+    },
+    {
+      "name": "import_model_btn",
+      "value": "Import model (.bin)"
+    },
+    {
+      "name": "online_models_title",
+      "value": "Online models (server)"
+    },
+    {
+      "name": "check_models",
+      "value": "Detect available models"
+    },
+    {
+      "name": "no_models",
+      "value": "No models available"
+    },
+    {
+      "name": "model_desc_tiny",
+      "value": "Smallest and fastest, moderate accuracy, great for a quick try"
+    },
+    {
+      "name": "model_desc_base",
+      "value": "Lightweight, speed-leaning balance"
+    },
+    {
+      "name": "model_desc_small",
+      "value": "Balanced speed/accuracy (Windows default)"
+    },
+    {
+      "name": "model_desc_medium",
+      "value": "Higher accuracy, slower"
+    },
+    {
+      "name": "model_desc_turbo",
+      "value": "Turbo variant of the large model, near large accuracy"
+    },
+    {
+      "name": "model_desc_large",
+      "value": "Most accurate large model, slowest"
+    },
+    {
+      "name": "model_desc_fallback",
+      "value": "Whisper speech recognition model"
+    },
+    {
+      "name": "model_size_fmt",
+      "value": "~%1$d MB"
+    },
+    {
+      "name": "download",
+      "value": "Download"
+    },
+    {
+      "name": "download_progress",
+      "value": "Downloading %1$d%%"
+    },
+    {
+      "name": "recognize_title",
+      "value": "Recognize"
+    },
+    {
+      "name": "stop_recognize",
+      "value": "Stop (finishes current item)"
+    },
+    {
+      "name": "start_recognize",
+      "value": "Start (manual)"
+    },
+    {
+      "name": "progress_fmt",
+      "value": "Done %1$d · left %2$d"
+    },
+    {
+      "name": "policy_title",
+      "value": "Policy"
+    },
+    {
+      "name": "policy_body",
+      "value": "• Skips clips shorter than 0.35s\n• Voice & music sections only\n• Duplicate audio is recognized once and synced\n• Stop anytime; resumes from breakpoint"
+    },
+    {
+      "name": "search_hint",
+      "value": "Search file name / transcript"
+    },
+    {
+      "name": "search_btn",
+      "value": "Search"
+    },
+    {
+      "name": "recognized_tag",
+      "value": "Recognized"
+    },
+    {
+      "name": "preset_title",
+      "value": "Classifier presets"
+    },
+    {
+      "name": "preset_hint",
+      "value": "Any zip archive can be imported; classification uses the selected preset."
+    },
+    {
+      "name": "preset_df_name",
+      "value": "DF preset (default)"
+    },
+    {
+      "name": "preset_df_desc",
+      "value": "File name/path rules: voice/sfx/ui/music/ambience partitions + operator/event/map/skin/scene tags"
+    },
+    {
+      "name": "preset_generic_name",
+      "value": "Generic preset"
+    },
+    {
+      "name": "preset_generic_desc",
+      "value": "Infers category from folder names (voice/music/sfx/ui/ambience) for arbitrary audio packs"
+    },
+    {
+      "name": "settings_audio_dir",
+      "value": "Audio roots"
+    },
+    {
+      "name": "settings_dir_hint",
+      "value": "Sandbox folders (files/audio/…). PC's WwiseAudio\\Media and WwiseAudio\\Localized map to these two folders; zip archives are also supported and paired by virtual paths."
+    },
+    {
+      "name": "settings_pairing",
+      "value": "Pairing"
+    },
+    {
+      "name": "settings_pairing_desc",
+      "value": "When the same audio exists in Events and Media, both entries are matched by (FileName, Size) and share the recognition result."
+    },
+    {
+      "name": "settings_exchange",
+      "value": "Transcript exchange file"
+    },
+    {
+      "name": "settings_exchange_desc",
+      "value": "Interoperable with the PC version: UTF-8, PascalCase keys, case-insensitive reading; dry-run before writing."
+    },
+    {
+      "name": "settings_title",
+      "value": "Settings"
+    },
+    {
+      "name": "confirm_import_title",
+      "value": "Confirm transcript import"
+    },
+    {
+      "name": "confirm_import_msg",
+      "value": "Write to the index database?"
+    },
+    {
+      "name": "cancel",
+      "value": "Cancel"
+    },
+    {
+      "name": "confirm_write",
+      "value": "Write"
+    },
+    {
+      "name": "recognize_model_card",
+      "value": "Model"
+    },
+    {
+      "name": "online_models_card",
+      "value": "Online models (server)"
+    }
+  ]
+}

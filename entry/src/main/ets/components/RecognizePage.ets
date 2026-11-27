@@ -1,0 +1,267 @@
+import { AppState } from '../services/AppState';
+import { TranscriptionQueue } from '../services/TranscriptionQueue';
+import { RemoteCatalog, RemoteItem, SERVER_BASE } from '../services/RemoteCatalog';
+import { common } from '@kit.AbilityKit';
+import { fileIo as fs } from '@kit.CoreFileKit';
+import { picker } from '@kit.CoreFileKit';
+
+@Component
+export struct RecognizePage {
+  scroller: Scroller = new Scroller();
+  @StorageProp('topRectHeight') topRectPx: number = 0;
+  @State modelPath: string = '';
+  @State running: boolean = TranscriptionQueue.isRunning();
+  @State progressText: string = '';
+  @State currentText: string = '';
+  @StorageLink('logText') logText: string = '暂无日志';
+  @State remoteModels: RemoteItem[] = [];
+  @State checked: boolean = false;
+  @State downloadPct: number = -1;
+
+  getStr(res: Resource): string {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx === undefined) return '';
+    return ctx.resourceManager.getStringSync(res);
+  }
+
+  getStrFmt(res: Resource, ...args: Array<string | number>): string {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx === undefined) return '';
+    let s: string = ctx.resourceManager.getStringSync(res);
+    // 手动格式化 %1$d / %1$s（部分 SDK 重载不接受 Resource + 参数）
+    for (let i = 0; i < args.length; i++) {
+      const token = `%${i + 1}$` + (typeof args[i] === 'number' ? 'd' : 's');
+      s = s.split(token).join(String(args[i]));
+    }
+    s = s.split('%%').join('%');
+    return s;
+  }
+
+  aboutToAppear(): void {
+    this.refreshModel();
+  }
+
+  /** 检测服务器在线模型：可用才显示，否则「暂无可用模型」 */
+  async checkRemote(): Promise<void> {
+    const items = await RemoteCatalog.checkModels();
+    this.remoteModels = items;
+    this.checked = true;
+  }
+
+  async downloadModel(item: RemoteItem): Promise<void> {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx === undefined) return;
+    this.downloadPct = 0;
+    try {
+      const dest = await RemoteCatalog.download(ctx, item.url, `${ctx.filesDir}/models`, item.name,
+        (received: number, total: number) => {
+          if (total > 0) this.downloadPct = Math.floor(received * 100 / total);
+        });
+      AppState.log(`[recognize] ${dest}`);
+      await this.refreshModel();
+    } catch (e) {
+      AppState.log(`[recognize] download failed: ${String(e)}`);
+    } finally {
+      this.downloadPct = -1;
+    }
+  }
+
+  async refreshModel(): Promise<void> {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx === undefined) return;
+    const models = await TranscriptionQueue.findModels(ctx);
+    if (models.length === 0) {
+      this.modelPath = '';
+      AppState.log('[recognize] no .bin model in files/models/');
+    } else {
+      this.modelPath = models[0];
+      AppState.log(`[recognize] models found: ${models.length}, using ${this.modelPath}`);
+    }
+  }
+
+  /** 手动导入模型：文件选择器选 .bin -> 拷入 files/models -> 刷新 */
+  async importModel(): Promise<void> {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx === undefined) return;
+    const docPicker = new picker.DocumentViewPicker();
+    const opts = new picker.DocumentSelectOptions();
+    opts.fileSuffixFilters = ['.bin'];
+    opts.maxSelectNumber = 1;
+    const uris: string[] = await docPicker.select(opts);
+    if (uris.length === 0) return;
+
+    const modelsDir = `${ctx.filesDir}/models`;
+    try {
+      if (!fs.accessSync(modelsDir)) {
+        fs.mkdirSync(modelsDir);
+      }
+    } catch (e) {
+      // 目录已存在
+    }
+    const srcName = uris[0].split('/').pop() ?? 'ggml-model.bin';
+    const dest = `${modelsDir}/${srcName}`;
+    try {
+      fs.copyFileSync(uris[0], dest);
+      AppState.log(`[recognize] model imported: ${dest} (${Math.round(fs.statSync(dest).size / 1048576)}MB)`);
+    } catch (e) {
+      AppState.log(`[recognize] model import failed: ${String(e)}`);
+    }
+    await this.refreshModel();
+  }
+
+  build() {
+    Scroll(this.scroller) {
+      Column({ space: 16 }) {
+        // 模型卡
+        Column({ space: 12 }) {
+          Text($r('app.string.model_title')).fontSize(17).fontWeight(FontWeight.Medium)
+          Text(this.modelPath.length > 0 ? this.modelPath : $r('app.string.model_not_found'))
+            .fontSize(13)
+            .fontColor(this.modelPath.length > 0 ? '#1D1D1F' : '#B00020')
+            .maxLines(3)
+          Button($r('app.string.import_model_btn'))
+            .onClick(async () => {
+              await this.importModel();
+            })
+        }
+        .alignItems(HorizontalAlign.Start)
+        .width('100%')
+        .padding(16)
+        .borderRadius(16)
+        .backgroundColor('#F5F5F7')
+
+        // 在线模型卡
+        Column({ space: 12 }) {
+          Text($r('app.string.online_models_card')).fontSize(17).fontWeight(FontWeight.Medium)
+          Text(this.getStrFmt($r('app.string.server_prefix'), SERVER_BASE)).fontSize(12).fontColor('#6E6E73')
+          Button(this.checked ? $r('app.string.recheck') : $r('app.string.check_models'))
+            .onClick(() => {
+              this.checkRemote();
+            })
+          if (this.checked) {
+            if (this.remoteModels.length === 0) {
+              Text($r('app.string.no_models')).fontSize(13).fontColor('#B00020')
+            } else {
+              ForEach(this.remoteModels, (m: RemoteItem) => {
+                Row({ space: 12 }) {
+                  Column({ space: 2 }) {
+                    Text(m.name).fontSize(14)
+                    if (m.descRes !== null) {
+                      Text(m.descRes).fontSize(12).fontColor('#6E6E73')
+                    }
+                    if (m.sizeMb > 0) {
+                      Text(this.getStrFmt($r('app.string.model_size_fmt'), m.sizeMb))
+                        .fontSize(12).fontColor('#6E6E73')
+                    }
+                  }
+                  .alignItems(HorizontalAlign.Start)
+                  .layoutWeight(1)
+                  Button(this.downloadPct >= 0
+                    ? this.getStrFmt($r('app.string.download_progress'), this.downloadPct)
+                    : $r('app.string.download'))
+                    .enabled(this.downloadPct < 0)
+                    .onClick(() => {
+                      this.downloadModel(m);
+                    })
+                }
+                .width('100%')
+                .padding(10)
+                .borderRadius(10)
+                .backgroundColor('#FFFFFF')
+              }, (m: RemoteItem) => m.url)
+            }
+          }
+          if (this.downloadPct >= 0) {
+            Progress({ value: this.downloadPct, total: 100, type: ProgressType.Capsule }).width('100%')
+          }
+        }
+        .alignItems(HorizontalAlign.Start)
+        .width('100%')
+        .padding(16)
+        .borderRadius(16)
+        .backgroundColor('#F5F5F7')
+
+        // 识别操作卡
+        Column({ space: 12 }) {
+          Text($r('app.string.recognize_title')).fontSize(17).fontWeight(FontWeight.Medium)
+          Button(this.running ? $r('app.string.stop_recognize') : $r('app.string.start_recognize'))
+            .enabled(this.modelPath.length > 0)
+            .onClick(() => {
+              if (TranscriptionQueue.isRunning()) {
+                TranscriptionQueue.stop();
+                this.running = false;
+              } else {
+                const ctx = AppStorage.get<common.UIAbilityContext>('context');
+                if (ctx === undefined) return;
+                this.running = true;
+                TranscriptionQueue.start(ctx, this.modelPath,
+                  (done: number, remain: number, current: string, text: string) => {
+                    this.progressText = this.getStrFmt($r('app.string.progress_fmt'), done, remain);
+                    if (current.length > 0) {
+                      this.currentText = `${current}\n${text}`;
+                    }
+                  }).then(() => {
+                  this.running = false;
+                });
+              }
+            })
+          if (this.progressText.length > 0) {
+            Text(this.progressText).fontSize(14).fontColor('#0071E3')
+          }
+          if (this.currentText.length > 0) {
+            Text(this.currentText)
+              .fontSize(13)
+              .fontColor('#1D1D1F')
+              .width('100%')
+              .padding(12)
+              .backgroundColor('#FFFFFF')
+              .borderRadius(10)
+          }
+        }
+        .alignItems(HorizontalAlign.Start)
+        .width('100%')
+        .padding(16)
+        .borderRadius(16)
+        .backgroundColor('#F5F5F7')
+
+        // 识别策略卡
+        Column({ space: 8 }) {
+          Text($r('app.string.policy_title')).fontSize(17).fontWeight(FontWeight.Medium)
+          Text($r('app.string.policy_body'))
+            .fontSize(13)
+            .fontColor('#6E6E73')
+        }
+        .alignItems(HorizontalAlign.Start)
+        .width('100%')
+        .padding(16)
+        .borderRadius(16)
+        .backgroundColor('#F5F5F7')
+
+        // 日志卡
+        Column({ space: 8 }) {
+          Text($r('app.string.logs')).fontSize(17).fontWeight(FontWeight.Medium)
+          Text(this.logText)
+            .fontSize(12)
+            .fontFamily('monospace')
+            .fontColor('#6E6E73')
+            .width('100%')
+            .padding(12)
+            .backgroundColor('#FFFFFF')
+            .borderRadius(10)
+        }
+        .alignItems(HorizontalAlign.Start)
+        .width('100%')
+        .padding(16)
+        .borderRadius(16)
+        .backgroundColor('#F5F5F7')
+      }
+      .alignItems(HorizontalAlign.Start)
+      .width('100%')
+      .padding({ left: 16, right: 16, top: 110, bottom: 120 })
+    }
+    .width('100%')
+    .height('100%')
+    .scrollBar(BarState.Off)
+    .align(Alignment.Top)
+  }
+}

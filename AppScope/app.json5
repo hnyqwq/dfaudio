@@ -1,0 +1,14 @@
+{
+  "app": {
+    "bundleName": "yylx.hnyqwq.dfaudio",
+    "vendor": "hnyqwq",
+    "versionCode": 10000000,
+    "versionName": "1.0.0.0",
+    "icon": "$media:layered_image",
+    "label": "$string:app_name",
+    "multiAppMode": {
+      "multiAppModeType": "appClone",
+      "maxCount": 5
+    }
+  }
+}

@@ -1,0 +1,352 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "星河星语"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "星河星语——音频库浏览与语音识别"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "星河星语"
+    },
+    {
+      "name": "tab_overview",
+      "value": "概览"
+    },
+    {
+      "name": "tab_browse",
+      "value": "分区"
+    },
+    {
+      "name": "tab_recognize",
+      "value": "识别"
+    },
+    {
+      "name": "title_overview",
+      "value": "总览统计"
+    },
+    {
+      "name": "title_browse",
+      "value": "分区导航"
+    },
+    {
+      "name": "title_recognize",
+      "value": "识别队列"
+    },
+    {
+      "name": "settings",
+      "value": "设置"
+    },
+    {
+      "name": "stat_imported",
+      "value": "已入库"
+    },
+    {
+      "name": "stat_recognized",
+      "value": "已识别"
+    },
+    {
+      "name": "import_title",
+      "value": "导入"
+    },
+    {
+      "name": "import_zip",
+      "value": "导入 zip 压缩包"
+    },
+    {
+      "name": "import_transcripts",
+      "value": "导入识别结果（JSON）"
+    },
+    {
+      "name": "full_scan",
+      "value": "全量扫描索引（沙箱 audio/）"
+    },
+    {
+      "name": "importing",
+      "value": "导入中…"
+    },
+    {
+      "name": "scanning",
+      "value": "扫描中…"
+    },
+    {
+      "name": "sample_zips_title",
+      "value": "示例压缩包"
+    },
+    {
+      "name": "source_local",
+      "value": "本地"
+    },
+    {
+      "name": "source_server",
+      "value": "服务器"
+    },
+    {
+      "name": "pick_zip_btn",
+      "value": "选择 zip 文件导入"
+    },
+    {
+      "name": "select_part",
+      "value": "选择要下载导入的分卷"
+    },
+    {
+      "name": "check_zips",
+      "value": "检测服务器示例压缩包"
+    },
+    {
+      "name": "recheck",
+      "value": "重新检测"
+    },
+    {
+      "name": "no_sample_zips",
+      "value": "暂无可用示例压缩包"
+    },
+    {
+      "name": "download_import",
+      "value": "下载并导入"
+    },
+    {
+      "name": "checking",
+      "value": "检测中…"
+    },
+    {
+      "name": "download_status",
+      "value": "下载中 %1$d%%"
+    },
+    {
+      "name": "download_failed",
+      "value": "下载失败"
+    },
+    {
+      "name": "parts_title",
+      "value": "分卷压缩包（服务器）"
+    },
+    {
+      "name": "check_parts",
+      "value": "检测服务器分卷"
+    },
+    {
+      "name": "no_parts",
+      "value": "暂无可用示例压缩包"
+    },
+    {
+      "name": "parts_found",
+      "value": "检测到 %1$d 个分卷："
+    },
+    {
+      "name": "parts_processing",
+      "value": "分卷处理中…"
+    },
+    {
+      "name": "download_all_parts",
+      "value": "下载全部分卷并扫描"
+    },
+    {
+      "name": "part_status",
+      "value": "分卷 %1$d/%2$d：%3$s"
+    },
+    {
+      "name": "parts_done",
+      "value": "全部分卷扫描完成"
+    },
+    {
+      "name": "parts_none",
+      "value": "分卷处理完成（无有效数据）"
+    },
+    {
+      "name": "parts_failed",
+      "value": "分卷下载/扫描失败"
+    },
+    {
+      "name": "logs",
+      "value": "日志"
+    },
+    {
+      "name": "no_logs",
+      "value": "暂无日志"
+    },
+    {
+      "name": "server_prefix",
+      "value": "服务器：%1$s"
+    },
+    {
+      "name": "model_title",
+      "value": "识别模型"
+    },
+    {
+      "name": "model_not_found",
+      "value": "未找到模型：把 ggml-*.bin 放入 files/models/，或手动导入/从服务器下载"
+    },
+    {
+      "name": "import_model_btn",
+      "value": "手动导入模型（.bin）"
+    },
+    {
+      "name": "online_models_title",
+      "value": "在线模型（服务器）"
+    },
+    {
+      "name": "check_models",
+      "value": "检测服务器可用模型"
+    },
+    {
+      "name": "no_models",
+      "value": "暂无可用模型"
+    },
+    {
+      "name": "model_desc_tiny",
+      "value": "最小最快，精度一般，适合快速试玩"
+    },
+    {
+      "name": "model_desc_base",
+      "value": "轻量，速度与精度均衡偏速度"
+    },
+    {
+      "name": "model_desc_small",
+      "value": "速度/精度均衡（Windows 版默认）"
+    },
+    {
+      "name": "model_desc_medium",
+      "value": "精度更高，识别更准，速度较慢"
+    },
+    {
+      "name": "model_desc_turbo",
+      "value": "大模型提速版，接近 large 精度"
+    },
+    {
+      "name": "model_desc_large",
+      "value": "最准的大模型，最慢"
+    },
+    {
+      "name": "model_desc_fallback",
+      "value": "Whisper 语音识别模型"
+    },
+    {
+      "name": "model_size_fmt",
+      "value": "约 %1$d MB"
+    },
+    {
+      "name": "download",
+      "value": "下载"
+    },
+    {
+      "name": "download_progress",
+      "value": "下载中 %1$d%%"
+    },
+    {
+      "name": "recognize_title",
+      "value": "识别"
+    },
+    {
+      "name": "stop_recognize",
+      "value": "停止（当前条目后退出）"
+    },
+    {
+      "name": "start_recognize",
+      "value": "开始识别（手动）"
+    },
+    {
+      "name": "progress_fmt",
+      "value": "已完成 %1$d · 剩余 %2$d"
+    },
+    {
+      "name": "policy_title",
+      "value": "识别策略"
+    },
+    {
+      "name": "policy_body",
+      "value": "· 时长 < 0.35 秒的碎片直接跳过\n· 只识别语音与音乐两区\n· 同一音频双份只推理一次，结果互相同步\n· 随时停止，下次从断点继续"
+    },
+    {
+      "name": "search_hint",
+      "value": "搜索文件名 / 识别文本"
+    },
+    {
+      "name": "search_btn",
+      "value": "搜索"
+    },
+    {
+      "name": "recognized_tag",
+      "value": "已识别"
+    },
+    {
+      "name": "preset_title",
+      "value": "分类规则预设"
+    },
+    {
+      "name": "preset_hint",
+      "value": "任意 zip 压缩包均可导入；按这里选中的预设规则自动分类打标签。"
+    },
+    {
+      "name": "preset_df_name",
+      "value": "DF 预设（默认）"
+    },
+    {
+      "name": "preset_df_desc",
+      "value": "文件名/路径规则：语音/音效/界面/音乐/环境分区 + 干员/活动/地图/皮肤/场景标签"
+    },
+    {
+      "name": "preset_generic_name",
+      "value": "通用预设"
+    },
+    {
+      "name": "preset_generic_desc",
+      "value": "按 zip 内目录名推断分类（voice/music/sfx/ui/ambience），适合非 DF 命名的任意音频包"
+    },
+    {
+      "name": "settings_audio_dir",
+      "value": "音频根目录"
+    },
+    {
+      "name": "settings_dir_hint",
+      "value": "沙箱内目录（files/audio/…）。PC 版的 WwiseAudio\\Media 与 WwiseAudio\\Localized 对应这里两个子目录；也可放 zip 压缩包，扫描时按 zip 内虚拟路径配对。"
+    },
+    {
+      "name": "settings_pairing",
+      "value": "配对规则"
+    },
+    {
+      "name": "settings_pairing_desc",
+      "value": "同一音频在 Events 与 Media 各存一份时，按 (FileName, Size) 命中双份，识别结果互相同步，不重复推理。"
+    },
+    {
+      "name": "settings_exchange",
+      "value": "识别结果交换文件"
+    },
+    {
+      "name": "settings_exchange_desc",
+      "value": "与 PC 版互通：UTF-8、PascalCase 键名、键名大小写不敏感读取；导入前先预演（命中/将更新计数）再写库。"
+    },
+    {
+      "name": "settings_title",
+      "value": "设置"
+    },
+    {
+      "name": "confirm_import_title",
+      "value": "确认导入识别结果"
+    },
+    {
+      "name": "confirm_import_msg",
+      "value": "确定写入索引库吗？"
+    },
+    {
+      "name": "cancel",
+      "value": "取消"
+    },
+    {
+      "name": "confirm_write",
+      "value": "确认写库"
+    },
+    {
+      "name": "recognize_model_card",
+      "value": "识别模型"
+    },
+    {
+      "name": "online_models_card",
+      "value": "在线模型（服务器）"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+import { preferences } from '@kit.ArkData';
+import { IndexDb } from '../core/data/IndexDb';
+import { Scanner, ScanRoot, ScanProgress, ScanStats } from '../core/services/Scanner';
+
+/** 全局单例：数据库、扫描器与共享状态 */
+export class AppState {
+  static db: IndexDb = new IndexDb();
+  static ready: boolean = false;
+  static logs: string[] = [];
+  static lastStats: string = '';
+  private static prefs: preferences.Preferences | null = null;
+
+  static async init(context: Context): Promise<void> {
+    if (AppState.ready) return;
+    await AppState.db.init(context);
+    // 读取持久化的预设（默认 df）
+    try {
+      AppState.prefs = await preferences.getPreferences(context, { name: 'settings' });
+      AppStorage.setOrCreate<string>('presetId', await AppState.prefs.get('presetId', 'df') as string);
+    } catch (e) {
+      AppStorage.setOrCreate<string>('presetId', 'df');
+    }
+    AppState.ready = true;
+    AppStorage.setOrCreate<string>('logText', '暂无日志');
+    AppState.log('索引库已就绪（WAL）');
+  }
+
+  /** 保存规则预设（AppStorage + 持久化） */
+  static async savePreset(presetId: string): Promise<void> {
+    AppStorage.setOrCreate<string>('presetId', presetId);
+    if (AppState.prefs !== null) {
+      await AppState.prefs.put('presetId', presetId);
+      await AppState.prefs.flush();
+    }
+  }
+
+  static log(msg: string): void {
+    const now = new Date();
+    const t = `${now.getHours()}:${now.getMinutes()}:${now.getSeconds()}`;
+    AppState.logs.push(`[${t}] ${msg}`);
+    if (AppState.logs.length > 200) AppState.logs.shift();
+    // 全局同步：首页/识别页通过 @StorageLink 共用同一份日志
+    AppStorage.setOrCreate<string>('logText', AppState.logs.join('\n'));
+  }
+
+  static makeRoot(rootName: string, dirPath: string): ScanRoot {
+    const r = new ScanRoot();
+    r.rootName = rootName;
+    r.dirPath = dirPath;
+    r.zipPath = '';
+    return r;
+  }
+
+  static async scanSandbox(context: Context): Promise<void> {
+    const root = `${context.filesDir}/audio`;
+    const roots: ScanRoot[] = [
+      AppState.makeRoot('Media', `${root}/Media`),
+      AppState.makeRoot('Localized', `${root}/Localized`),
+    ];
+    const presetId = AppStorage.get<string>('presetId') ?? 'df';
+    const scanner = new Scanner(AppState.db, presetId);
+    const noopProgress = (p: ScanProgress): void => {};
+    const noopLog = (msg: string): void => AppState.log(msg);
+    const stats: ScanStats = await scanner.scan(roots, noopProgress, noopLog);
+    AppState.lastStats =
+      `共 ${stats.totalFiles} · 新/更 ${stats.newOrUpdated} · 跳过 ${stats.skipped} · 失败 ${stats.failed}`;
+  }
+}

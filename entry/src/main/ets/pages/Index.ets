@@ -1,0 +1,188 @@
+import { common } from '@kit.AbilityKit';
+import { LengthMetrics, SymbolGlyphModifier } from '@kit.ArkUI';
+import {
+  HdsNavigation,
+  HdsNavigationTitleMode,
+  HdsTabs,
+  HdsTabsController,
+  hdsMaterial,
+  ScrollEffectType,
+} from '@kit.UIDesignKit';
+import { OverviewPage } from '../components/OverviewPage';
+import { BrowsePage } from '../components/BrowsePage';
+import { RecognizePage } from '../components/RecognizePage';
+import { SettingsPanel } from '../components/SettingsPanel';
+
+@Entry
+@Component
+struct Index {
+  @State currentTab: number = 0;
+  @State tabMaterialType: number = hdsMaterial.MaterialType.ADAPTIVE;
+  @State tabMaterialLevel: number = hdsMaterial.MaterialLevel.SMOOTH;
+  @State showSettings: boolean = false;
+  @State symbolOverview: SymbolGlyphModifier = new SymbolGlyphModifier($r('sys.symbol.histogram'));
+  @State symbolBrowse: SymbolGlyphModifier = new SymbolGlyphModifier($r('sys.symbol.folder'));
+  @State symbolRecognize: SymbolGlyphModifier = new SymbolGlyphModifier($r('sys.symbol.ohos_mic'));
+  private tabsController: HdsTabsController = new HdsTabsController();
+  private scrollerOverview: Scroller = new Scroller();
+  private scrollerBrowse: Scroller = new Scroller();
+  private scrollerRecognize: Scroller = new Scroller();
+
+  aboutToAppear(): void {
+    AppStorage.setOrCreate('currentTab', 0);
+    AppStorage.setOrCreate('settingsVersion', 0);
+    try {
+      const materialTypes: Array<hdsMaterial.MaterialType> = hdsMaterial.getSystemMaterialTypes();
+      const hasImmersive: boolean =
+        materialTypes.some((t: hdsMaterial.MaterialType) => t === hdsMaterial.MaterialType.IMMERSIVE);
+      if (materialTypes.length === 0) {
+        this.tabMaterialLevel = hdsMaterial.MaterialLevel.SMOOTH;
+        this.tabMaterialType = hdsMaterial.MaterialType.ADAPTIVE;
+      } else if (!hasImmersive) {
+        this.tabMaterialLevel = hdsMaterial.MaterialLevel.GENTLE;
+        this.tabMaterialType = hdsMaterial.MaterialType.ADAPTIVE;
+      } else {
+        this.tabMaterialLevel = hdsMaterial.MaterialLevel.EXQUISITE;
+        this.tabMaterialType = hdsMaterial.MaterialType.IMMERSIVE;
+      }
+    } catch (err) {
+      // 检测失败兜底
+      this.tabMaterialLevel = hdsMaterial.MaterialLevel.SMOOTH;
+      this.tabMaterialType = hdsMaterial.MaterialType.ADAPTIVE;
+      console.error('getSystemMaterialTypes failed');
+    }
+  }
+
+  private getCurScroll(): Scroller {
+    if (this.currentTab === 1) {
+      return this.scrollerBrowse;
+    }
+    if (this.currentTab === 2) {
+      return this.scrollerRecognize;
+    }
+    return this.scrollerOverview;
+  }
+
+  private getMainTitle(): string {
+    if (this.currentTab === 1) {
+      return this.getString($r('app.string.title_browse'));
+    }
+    if (this.currentTab === 2) {
+      return this.getString($r('app.string.title_recognize'));
+    }
+    return this.getString($r('app.string.title_overview'));
+  }
+
+  private getString(res: Resource): string {
+    const c = AppStorage.get<common.UIAbilityContext>('context');
+    if (c === undefined) {
+      return '';
+    }
+    try {
+      return c.resourceManager.getStringSync(res);
+    } catch (err) {
+      return '';
+    }
+  }
+
+  build() {
+    HdsNavigation() {
+      HdsTabs({ controller: this.tabsController }) {
+        TabContent() {
+          OverviewPage({ scroller: this.scrollerOverview })
+        }
+        .tabBar(new BottomTabBarStyle({ normal: this.symbolOverview }, $r('app.string.tab_overview')))
+
+        TabContent() {
+          BrowsePage({ scroller: this.scrollerBrowse })
+        }
+        .tabBar(new BottomTabBarStyle({ normal: this.symbolBrowse }, $r('app.string.tab_browse')))
+
+        TabContent() {
+          RecognizePage({ scroller: this.scrollerRecognize })
+        }
+        .tabBar(new BottomTabBarStyle({ normal: this.symbolRecognize }, $r('app.string.tab_recognize')))
+      }
+      .barPosition(BarPosition.End)
+      .vertical(false)
+      .barOverlap(true)
+      .scrollable(true)
+      .barFloatingStyle({
+        barBottomMargin: 28,
+        systemMaterialEffect: {
+          materialType: this.tabMaterialType,
+          materialLevel: this.tabMaterialLevel,
+        },
+      })
+      .onChange((index: number) => {
+        this.currentTab = index;
+        // TabContent 常驻不销毁，广播切换让各页面自行暂停任务
+        AppStorage.setOrCreate('currentTab', index);
+      })
+    }
+    .titleBar({
+      content: {
+        title: {
+          mainTitle: this.getMainTitle()
+        },
+        menu: {
+          value: [{
+            content: {
+              icon: $r('sys.symbol.gearshape'),
+              action: (): void => {
+                this.showSettings = true;
+              }
+            }
+          }]
+        }
+      },
+      style: {
+        scrollEffectOpts: {
+          enableScrollEffect: true,
+          scrollEffectType: ScrollEffectType.GRADIENT_BLUR,
+          blurEffectiveStartOffset: LengthMetrics.vp(0),
+          blurEffectiveEndOffset: LengthMetrics.vp(56),
+        },
+        originalStyle: {
+          backgroundStyle: {
+            backgroundColor: '#00ffffff'
+          },
+          contentStyle: {
+            titleStyle: { mainTitleColor: $r('app.color.title_text') }
+          }
+        },
+        scrollEffectStyle: {
+          backgroundStyle: {
+            backgroundColor: '#00ffffff'
+          },
+          contentStyle: {
+            titleStyle: { mainTitleColor: $r('app.color.title_text') }
+          }
+        }
+      }
+    })
+    .bindToScrollable([this.getCurScroll()])
+    .mode(NavigationMode.Stack)
+    .titleMode(HdsNavigationTitleMode.MINI)
+    .hideBackButton(true)
+    .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
+    .bindSheet(this.showSettings, this.settingsSheetBuilder(), {
+      title: { title: $r('app.string.settings_title') },
+      preferType: SheetType.BOTTOM,
+      height: SheetSize.FIT_CONTENT,
+      dragBar: true,
+      showClose: true,
+      backgroundColor: $r('app.color.card_background'),
+      onWillDisappear: () => {
+        this.showSettings = false;
+      }
+    })
+    .width('100%')
+    .height('100%')
+  }
+
+  @Builder
+  settingsSheetBuilder() {
+    SettingsPanel({ showPanel: $showSettings })
+  }
+}

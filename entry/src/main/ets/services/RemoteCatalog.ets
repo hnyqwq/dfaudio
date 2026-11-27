@@ -1,0 +1,196 @@
+import { http } from '@kit.NetworkKit';
+import { request } from '@kit.BasicServicesKit';
+import { fileIo as fs } from '@kit.CoreFileKit';
+import { common } from '@kit.AbilityKit';
+
+/** 服务器根地址：模型与示例压缩包都从这里检测/下载（部署好后按实际地址修改） */
+export const SERVER_BASE = 'https://app.hnyqwq.cn/DFAudioStudio';
+
+export class RemoteItem {
+  name: string = '';   // 显示名 / 文件名
+  url: string = '';    // 完整下载地址
+  sizeMb: number = 0;
+  descRes: Resource | null = null;   // 模型描述（资源引用）
+}
+
+/** 各 Whisper 模型的描述资源（按文件名关键字匹配，与 PC 版优先级一致） */
+function modelInfoMap(): Map<string, Resource> {
+  const m = new Map<string, Resource>();
+  m.set('ggml-tiny', $r('app.string.model_desc_tiny'));
+  m.set('ggml-base', $r('app.string.model_desc_base'));
+  m.set('ggml-small', $r('app.string.model_desc_small'));
+  m.set('ggml-medium', $r('app.string.model_desc_medium'));
+  m.set('ggml-large-v3-turbo', $r('app.string.model_desc_turbo'));
+  m.set('ggml-large-v3', $r('app.string.model_desc_large'));
+  return m;
+}
+
+export function describeFor(name: string): Resource {
+  const lower = name.toLowerCase();
+  let best: Resource | null = null;
+  let bestLen = 0;
+  modelInfoMap().forEach((res: Resource, key: string) => {
+    // 命中最长关键字者优先（large-v3-turbo 先于 large-v3）
+    if (lower.includes(key) && key.length > bestLen) {
+      best = res;
+      bestLen = key.length;
+    }
+  });
+  if (best === null) {
+    return $r('app.string.model_desc_fallback');
+  }
+  return best;
+}
+
+export class RemoteCatalog {
+  /** HTTP 可用性检测：只有 2xx 才算可用（404/超时/无网都返回 null） */
+  static async reachable(url: string): Promise<boolean> {
+    try {
+      const httpReq = http.createHttp();
+      const res = await httpReq.request(url, {
+        method: http.RequestMethod.GET,
+        header: { Range: 'bytes=0-0' },   // 只取 1 字节，避免把大文件拉下来
+        connectTimeout: 8000,
+        readTimeout: 8000,
+      });
+      httpReq.destroy();
+      const code = res.responseCode;
+      return code >= 200 && code < 300;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /**
+   * 检测可用模型：
+   *  1) 先试 manifest.json：{ "models": [{ "name": "...", "file": "..." }] }
+   *  2) 兜底：直接探测 <base>/models/ggml-small.bin（与 Windows 版模型同名）
+   */
+  static async checkModels(): Promise<RemoteItem[]> {
+    // manifest 优先
+    const manifest = await RemoteCatalog.tryManifest('models');
+    if (manifest !== null) return manifest;
+
+    const defaults = [
+      // 与 PC 版 FindModels 优先级一致：medium → small → turbo → base → tiny
+      'ggml-medium.bin',        // ~1.5GB 最准
+      'ggml-small.bin',         // ~465MB 速度/精度均衡（Windows 版默认）
+      'ggml-large-v3-turbo.bin',// ~1.6GB 大模型提速版
+      'ggml-large-v3.bin',      // ~3.0GB
+      'ggml-base.bin',          // ~142MB
+      'ggml-tiny.bin',          // ~75MB 最快
+    ];
+    const out: RemoteItem[] = [];
+    for (const name of defaults) {
+      const url = `${SERVER_BASE}/models/${name}`;
+      if (await RemoteCatalog.reachable(url)) {
+        const it = new RemoteItem();
+        it.name = name;
+        it.url = url;
+        it.descRes = describeFor(name);
+        out.push(it);
+      }
+    }
+    return out;
+  }
+
+  /** 检测可用示例压缩包（manifest 优先，兜底探测 samples.zip） */
+  static async checkZips(): Promise<RemoteItem[]> {
+    const manifest = await RemoteCatalog.tryManifest('zips');
+    if (manifest !== null) return manifest;
+
+    const out: RemoteItem[] = [];
+    const url = `${SERVER_BASE}/zips/samples.zip`;
+    if (await RemoteCatalog.reachable(url)) {
+      const it = new RemoteItem();
+      it.name = 'samples.zip';
+      it.url = url;
+      out.push(it);
+    }
+    return out;
+  }
+
+  /**
+   * 检测分卷压缩包：
+   *  1) manifest.json 的 "zipParts": [{ "name": "...", "file": "part001.zip" }]
+   *  2) 兜底：顺序探测 zips/part001.zip、part002.zip…，第一个探测失败即停止
+   * 返回按序号排序的全部分卷。
+   */
+  static async checkZipParts(): Promise<RemoteItem[]> {
+    const manifest = await RemoteCatalog.tryManifest('zipParts');
+    if (manifest !== null && manifest.length > 0) return manifest;
+
+    const out: RemoteItem[] = [];
+    for (let i = 1; i <= 99; i++) {
+      const pad = i.toString().padStart(3, '0');
+      const name = `part${pad}.zip`;
+      const url = `${SERVER_BASE}/zips/${name}`;
+      if (!(await RemoteCatalog.reachable(url))) break;
+      const it = new RemoteItem();
+      it.name = name;
+      it.url = url;
+      out.push(it);
+    }
+    return out;
+  }
+
+  private static async tryManifest(kind: string): Promise<RemoteItem[] | null> {
+    try {
+      const httpReq = http.createHttp();
+      const res = await httpReq.request(`${SERVER_BASE}/manifest.json`, {
+        method: http.RequestMethod.GET,
+        connectTimeout: 8000,
+        readTimeout: 8000,
+      });
+      httpReq.destroy();
+      if (res.responseCode !== 200) return null;
+      const obj = JSON.parse(res.result as string) as Record<string, Object>;
+      const arr = obj[kind];
+      if (!Array.isArray(arr)) return null;
+      // manifest 分组名 -> 服务器子目录（zipParts 清单里的文件实际放在 zips/ 下）
+      const dir = kind === 'zipParts' ? 'zips' : kind;
+      const out: RemoteItem[] = [];
+      for (const e of arr as Record<string, Object>[]) {
+        const it = new RemoteItem();
+        it.name = typeof e['name'] === 'string' ? e['name'] as string : '';
+        it.url = typeof e['url'] === 'string' ? e['url'] as string : `${SERVER_BASE}/${dir}/${e['file'] ?? ''}`;
+        it.sizeMb = typeof e['sizeMb'] === 'number' ? e['sizeMb'] as number : 0;
+        if (kind === 'models') {
+          it.descRes = describeFor(it.name);
+        }
+        if (it.name.length > 0 && it.url.length > 0) out.push(it);
+      }
+      return out;
+    } catch (e) {
+      return null; // 服务器不可达/无 manifest -> 走兜底
+    }
+  }
+
+  /** 下载到沙箱目标目录，返回落盘路径 */
+  static async download(context: common.UIAbilityContext, url: string,
+                        destDir: string, name: string,
+                        onProgress: ((received: number, total: number) => void) | null): Promise<string> {
+    try {
+      if (!fs.accessSync(destDir)) {
+        fs.mkdirSync(destDir);
+      }
+    } catch (e) {
+      // 目录已存在
+    }
+    const dest = `${destDir}/${name}`;
+
+    const task = await request.downloadFile(context, {
+      url: url,
+      filePath: dest,
+      background: true,
+    });
+    task.on('progress', (received: number, total: number) => {
+      if (onProgress !== null) onProgress(received, total);
+    });
+    await new Promise<void>((resolve, reject) => {
+      task.on('complete', () => resolve());
+      task.on('fail', (err: number) => reject(new Error(`下载失败: ${err}`)));
+    });
+    return dest;
+  }
+}

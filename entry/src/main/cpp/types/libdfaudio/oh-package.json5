@@ -1,0 +1,6 @@
+{
+  "name": "libdfaudio.so",
+  "types": "./entry/src/main/cpp/types/libdfaudio/Index.d.ts",
+  "version": "1.0.0",
+  "description": "DFAudio native: zip streaming + whisper"
+}
