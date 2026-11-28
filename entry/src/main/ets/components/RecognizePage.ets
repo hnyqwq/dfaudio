@@ -117,12 +117,12 @@ export struct RecognizePage {
           Text($r('app.string.model_title')).fontSize(17).fontWeight(FontWeight.Medium)
           Text(this.modelPath.length > 0 ? this.modelPath : $r('app.string.model_not_found'))
             .fontSize(13)
-            .fontColor(this.modelPath.length > 0 ? '#1D1D1F' : '#B00020')
+            .fontColor(this.modelPath.length > 0 ? '#1D1D1F' : '#6E6E73')
             .maxLines(3)
-          Button($r('app.string.import_model_btn'))
-            .onClick(async () => {
-              await this.importModel();
-            })
+          this.menuRow($r('sys.symbol.square_and_arrow_down'), $r('app.string.import_model_btn'),
+            $r('app.string.import_model_desc'), async () => {
+            await this.importModel();
+          })
         }
         .alignItems(HorizontalAlign.Start)
         .width('100%')
@@ -133,11 +133,10 @@ export struct RecognizePage {
         // 在线模型卡
         Column({ space: 12 }) {
           Text($r('app.string.online_models_card')).fontSize(17).fontWeight(FontWeight.Medium)
-          Text(this.getStrFmt($r('app.string.server_prefix'), SERVER_BASE)).fontSize(12).fontColor('#6E6E73')
-          Button(this.checked ? $r('app.string.recheck') : $r('app.string.check_models'))
-            .onClick(() => {
-              this.checkRemote();
-            })
+          this.menuRow($r('sys.symbol.magnifyingglass'), $r('app.string.check_models'),
+            this.getStrFmt($r('app.string.server_prefix'), SERVER_BASE), () => {
+            this.checkRemote();
+          })
           if (this.checked) {
             if (this.remoteModels.length === 0) {
               Text($r('app.string.no_models')).fontSize(13).fontColor('#B00020')
@@ -269,5 +268,36 @@ export struct RecognizePage {
     .height('100%')
     .scrollBar(BarState.Off)
     .align(Alignment.Top)
+  }
+
+  /** 菜单行：图标 + 标题 + 副标题，整行可点击，右侧箭头 */
+  @Builder
+  menuRow(icon: Resource, title: Resource, desc: ResourceStr, action: () => void) {
+    Row({ space: 12 }) {
+      Column() {
+        SymbolGlyph(icon)
+          .fontSize(22)
+          .fontColor(['#0071E3'])
+      }
+      .width(40)
+      .height(40)
+      .borderRadius(10)
+      .backgroundColor('#E8F0FE')
+      .justifyContent(FlexAlign.Center)
+
+      Column({ space: 2 }) {
+        Text(title).fontSize(15).fontWeight(FontWeight.Medium)
+        Text(desc).fontSize(12).fontColor('#6E6E73')
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+
+      Text('›').fontSize(18).fontColor('#86868B')
+    }
+    .width('100%')
+    .padding(12)
+    .borderRadius(12)
+    .backgroundColor('#FFFFFF')
+    .onClick(() => action())
   }
 }

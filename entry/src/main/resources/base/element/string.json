@@ -226,11 +226,15 @@
     },
     {
       "name": "model_not_found",
-      "value": "未找到模型：把 ggml-*.bin 放入 files/models/，或手动导入/从服务器下载"
+      "value": "尚未导入模型：可从下方在线模型下载，或点击「手动导入」选择 .bin 文件"
     },
     {
       "name": "import_model_btn",
       "value": "手动导入模型（.bin）"
+    },
+    {
+      "name": "import_model_desc",
+      "value": "从本地文件选择器导入 .bin 模型文件"
     },
     {
       "name": "online_models_title",

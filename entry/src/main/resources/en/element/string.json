@@ -226,11 +226,15 @@
     },
     {
       "name": "model_not_found",
-      "value": "No model found: put ggml-*.bin into files/models/, or import manually / download from server"
+      "value": "No model yet: download from the online models below, or tap Import to pick a .bin file"
     },
     {
       "name": "import_model_btn",
       "value": "Import model (.bin)"
+    },
+    {
+      "name": "import_model_desc",
+      "value": "Import a .bin model file from the picker"
     },
     {
       "name": "online_models_title",
