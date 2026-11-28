@@ -146,6 +146,31 @@ export class RemoteCatalog {
     return out;
   }
 
+  /** 检测服务器上的识别结果文件（transcripts.json），可达返回带大小的 RemoteItem */
+  static async checkTranscripts(): Promise<RemoteItem | null> {
+    const url = `${SERVER_BASE}/transcripts.json`;
+    try {
+      const httpReq = http.createHttp();
+      const res = await httpReq.request(url, {
+        method: http.RequestMethod.GET,
+        connectTimeout: 8000,
+        readTimeout: 8000,
+      });
+      httpReq.destroy();
+      if (res.responseCode !== 200) return null;
+      const it = new RemoteItem();
+      it.name = 'transcripts.json';
+      it.url = url;
+      const header = (res.header ?? {}) as Record<string, string>;
+      const len = header['content-length'] ?? header['Content-Length'] ?? '0';
+      const bytes = Number(len);
+      it.sizeMb = bytes > 0 ? Math.round(bytes / 1024 / 1024 * 10) / 10 : 0;
+      return it;
+    } catch (e) {
+      return null;
+    }
+  }
+
   private static async tryManifest(kind: string): Promise<RemoteItem[] | null> {
     try {
       const httpReq = http.createHttp();

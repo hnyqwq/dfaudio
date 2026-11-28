@@ -121,6 +121,10 @@
       "value": "Selected %1$d, total %2$s"
     },
     {
+      "name": "group_transcripts",
+      "value": "Transcripts"
+    },
+    {
       "name": "source_local",
       "value": "Local"
     },

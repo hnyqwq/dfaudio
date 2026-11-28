@@ -68,7 +68,15 @@ export struct OverviewPage {
     const parts = await RemoteCatalog.checkZipParts();
     const all = samples.concat(parts);
     const groups: ZipGroupData[] = [];
-    const cats: string[] = ['voice', 'music', 'other'];
+    // 识别结果作为同类分组，排在音乐上方
+    const t = await RemoteCatalog.checkTranscripts();
+    if (t !== null) {
+      const tg = new ZipGroupData();
+      tg.cat = 'transcripts';
+      tg.items = [t];
+      groups.push(tg);
+    }
+    const cats: string[] = ['music', 'voice', 'other'];
     for (const cat of cats) {
       const items: RemoteItem[] = [];
       for (const z of all) {
@@ -163,6 +171,9 @@ export struct OverviewPage {
     if (cat === 'music') {
       return $r('app.string.group_music');
     }
+    if (cat === 'transcripts') {
+      return $r('app.string.group_transcripts');
+    }
     return $r('app.string.group_other');
   }
 
@@ -193,9 +204,26 @@ export struct OverviewPage {
       const presetId = AppStorage.get<string>('presetId') ?? 'df';
       const scanner = new Scanner(AppState.db, presetId);
       let i = 0;
+      let transcriptFile: TranscriptFile | null = null;
+      let transcriptPlan: TranscriptImportPlan | null = null;
       for (const item of this.pendingParts) {
         i++;
         this.partsStatus = this.getStrFmt($r('app.string.part_status'), i, this.pendingParts.length, item.name);
+        if (item.name === 'transcripts.json') {
+          // 识别结果：下载后解析预演，循环结束后弹确认写库
+          const path = await RemoteCatalog.download(ctx, item.url, `${ctx.cacheDir}`, 'transcripts-server.json',
+            (received: number, total: number) => {
+              if (total > 0) {
+                this.downloadPct = Math.floor(received * 100 / total);
+              }
+            });
+          const picked = await TranscriptImporter.planFromPath(ctx, path);
+          if (picked !== null) {
+            transcriptFile = picked[0];
+            transcriptPlan = picked[1];
+          }
+          continue;
+        }
         let zipPath = '';
         try {
           zipPath = await RemoteCatalog.download(ctx, item.url, `${ctx.filesDir}/zips`, item.name,
@@ -212,6 +240,9 @@ export struct OverviewPage {
       }
       this.partsStatus = this.getStr($r('app.string.parts_done'));
       await this.refresh();
+      if (transcriptFile !== null && transcriptPlan !== null) {
+        this.confirmImport(ctx, transcriptFile, transcriptPlan);
+      }
     } catch (e) {
       this.partsStatus = this.getStr($r('app.string.parts_failed'));
       AppState.log(`[parts] ${String(e)}`);
@@ -235,8 +266,11 @@ export struct OverviewPage {
       await this.refresh();
     }
     if (picked === null) return;
-    const file = picked[0];
-    const plan = picked[1];
+    this.confirmImport(ctx, picked[0], picked[1]);
+  }
+
+  /** 预演确认弹窗 -> 写库 */
+  confirmImport(ctx: common.UIAbilityContext, file: TranscriptFile, plan: TranscriptImportPlan): void {
     if (plan.willChange === 0 && plan.matched === 0) return;
     const ctxTitle = this.getStr($r('app.string.confirm_import_title'));
     const ctxMsg = `${plan.describe()}\n${this.getStr($r('app.string.confirm_import_msg'))}`;
@@ -288,7 +322,7 @@ export struct OverviewPage {
         .backgroundColor('#F5F5F7')
 
         // 导入卡
-        Column({ space: 4 }) {
+        Column({ space: 12 }) {
           Text($r('app.string.import_title')).fontSize(17).fontWeight(FontWeight.Medium)
           this.menuRow($r('sys.symbol.square_and_arrow_down'), $r('app.string.import_zip'),
             $r('app.string.import_zip_desc'), async () => {
@@ -323,7 +357,7 @@ export struct OverviewPage {
         }
         .alignItems(HorizontalAlign.Start)
         .width('100%')
-        .padding(8)
+        .padding(16)
         .borderRadius(16)
         .backgroundColor('#F5F5F7')
 

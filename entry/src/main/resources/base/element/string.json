@@ -121,6 +121,10 @@
       "value": "已选 %1$d 项  合计 %2$s"
     },
     {
+      "name": "group_transcripts",
+      "value": "识别结果"
+    },
+    {
       "name": "source_local",
       "value": "本地"
     },
