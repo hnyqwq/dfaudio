@@ -299,18 +299,33 @@ export struct OverviewPage {
     Scroll(this.scroller) {
       Column({ space: 16 }) {
         // 统计卡
-        Column({ space: 8 }) {
-          Row() {
-            Column() {
-              Text(`${this.total}`).fontSize(44).fontWeight(FontWeight.Bold)
-              Text($r('app.string.stat_imported')).fontSize(14).fontColor('#6E6E73')
+        Column({ space: 12 }) {
+          Row({ space: 32 }) {
+            Column({ space: 2 }) {
+              Text(`${this.total}`).fontSize(36).fontWeight(FontWeight.Bold)
+              Text($r('app.string.stat_imported')).fontSize(13).fontColor('#6E6E73')
             }.alignItems(HorizontalAlign.Start)
-            Column() {
-              Text(`${this.done}`).fontSize(44).fontWeight(FontWeight.Bold)
-              Text($r('app.string.stat_recognized')).fontSize(14).fontColor('#6E6E73')
-            }.alignItems(HorizontalAlign.Start).margin({ left: 40 })
+
+            Column({ space: 2 }) {
+              Text(`${this.done}`).fontSize(36).fontWeight(FontWeight.Bold).fontColor('#0071E3')
+              Text($r('app.string.stat_recognized')).fontSize(13).fontColor('#6E6E73')
+            }.alignItems(HorizontalAlign.Start)
+
             Blank()
-          }.width('100%')
+
+            if (this.total > 0) {
+              Text(`${Math.round(this.done * 100 / this.total)}%`)
+                .fontSize(28)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#0071E3')
+            }
+          }
+          .width('100%')
+
+          if (this.total > 0) {
+            Progress({ value: this.done, total: this.total, type: ProgressType.Capsule }).width('100%')
+          }
+
           if (this.statsLine.length > 0) {
             Text(this.statsLine).fontSize(12).fontColor('#6E6E73')
           }
