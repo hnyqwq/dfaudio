@@ -120,7 +120,7 @@ export struct RecognizePage {
           Text($r('app.string.model_title')).fontSize(17).fontWeight(FontWeight.Medium)
           Text(this.modelPath.length > 0 ? this.modelPath : $r('app.string.model_not_found'))
             .fontSize(13)
-            .fontColor(this.modelPath.length > 0 ? '#1D1D1F' : '#6E6E73')
+            .fontColor(this.modelPath.length > 0 ? $r('app.color.text_primary') : $r('app.color.text_secondary'))
             .maxLines(3)
           this.menuRow($r('sys.symbol.square_and_arrow_down'), $r('app.string.import_model_btn'),
             $r('app.string.import_model_desc'), async () => {
@@ -131,7 +131,7 @@ export struct RecognizePage {
         .width('100%')
         .padding(16)
         .borderRadius(16)
-        .backgroundColor('#F5F5F7')
+        .backgroundColor($r('app.color.page_background'))
 
         // 在线模型卡
         Column({ space: 12 }) {
@@ -142,18 +142,18 @@ export struct RecognizePage {
           })
           if (this.checked) {
             if (this.remoteModels.length === 0) {
-              Text($r('app.string.no_models')).fontSize(13).fontColor('#B00020')
+              Text($r('app.string.no_models')).fontSize(13).fontColor($r('app.color.error_red'))
             } else {
               ForEach(this.remoteModels, (m: RemoteItem) => {
                 Row({ space: 12 }) {
                   Column({ space: 2 }) {
                     Text(m.name).fontSize(14)
                     if (m.descRes !== null) {
-                      Text(m.descRes).fontSize(12).fontColor('#6E6E73')
+                      Text(m.descRes).fontSize(12).fontColor($r('app.color.text_secondary'))
                     }
                     if (m.sizeMb > 0) {
                       Text(this.getStrFmt($r('app.string.model_size_fmt'), m.sizeMb))
-                        .fontSize(12).fontColor('#6E6E73')
+                        .fontSize(12).fontColor($r('app.color.text_secondary'))
                     }
                   }
                   .alignItems(HorizontalAlign.Start)
@@ -169,7 +169,7 @@ export struct RecognizePage {
                 .width('100%')
                 .padding(10)
                 .borderRadius(10)
-                .backgroundColor('#FFFFFF')
+                .backgroundColor($r('app.color.card_background'))
               }, (m: RemoteItem) => m.url)
             }
           }
@@ -181,7 +181,7 @@ export struct RecognizePage {
         .width('100%')
         .padding(16)
         .borderRadius(16)
-        .backgroundColor('#F5F5F7')
+        .backgroundColor($r('app.color.page_background'))
 
         // 识别操作卡
         Column({ space: 12 }) {
@@ -208,15 +208,15 @@ export struct RecognizePage {
               }
             })
           if (this.progressText.length > 0) {
-            Text(this.progressText).fontSize(14).fontColor('#0071E3')
+            Text(this.progressText).fontSize(14).fontColor($r('app.color.accent_blue'))
           }
           if (this.currentText.length > 0) {
             Text(this.currentText)
               .fontSize(13)
-              .fontColor('#1D1D1F')
+              .fontColor($r('app.color.text_primary'))
               .width('100%')
               .padding(12)
-              .backgroundColor('#FFFFFF')
+              .backgroundColor($r('app.color.card_background'))
               .borderRadius(10)
           }
         }
@@ -224,20 +224,20 @@ export struct RecognizePage {
         .width('100%')
         .padding(16)
         .borderRadius(16)
-        .backgroundColor('#F5F5F7')
+        .backgroundColor($r('app.color.page_background'))
 
         // 识别策略卡
         Column({ space: 8 }) {
           Text($r('app.string.policy_title')).fontSize(17).fontWeight(FontWeight.Medium)
           Text($r('app.string.policy_body'))
             .fontSize(13)
-            .fontColor('#6E6E73')
+            .fontColor($r('app.color.text_secondary'))
         }
         .alignItems(HorizontalAlign.Start)
         .width('100%')
         .padding(16)
         .borderRadius(16)
-        .backgroundColor('#F5F5F7')
+        .backgroundColor($r('app.color.page_background'))
 
         // 日志卡
         Column({ space: 8 }) {
@@ -246,7 +246,7 @@ export struct RecognizePage {
             Text(this.logText)
               .fontSize(12)
               .fontFamily('monospace')
-              .fontColor('#6E6E73')
+              .fontColor($r('app.color.text_secondary'))
               .width('100%')
               .padding(12)
           }
@@ -254,21 +254,21 @@ export struct RecognizePage {
           .height(180)
           .align(Alignment.Bottom)
           .scrollBar(BarState.Auto)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor($r('app.color.card_background'))
           .borderRadius(10)
         }
         .alignItems(HorizontalAlign.Start)
         .width('100%')
         .padding(16)
         .borderRadius(16)
-        .backgroundColor('#F5F5F7')
+        .backgroundColor($r('app.color.page_background'))
 
         // 隐私协议与备案号
         Column() {
           Row() {
             Text($r('app.string.privacy_policy'))
               .fontSize(12)
-              .fontColor('#0071E3')
+              .fontColor($r('app.color.accent_blue'))
           }
           .width('100%')
           .justifyContent(FlexAlign.Center)
@@ -279,7 +279,7 @@ export struct RecognizePage {
           Row() {
             Text('蜀ICP备2025142744号-15A')
               .fontSize(11)
-              .fontColor('#86868B')
+              .fontColor($r('app.color.text_secondary'))
           }
           .width('100%')
           .justifyContent(FlexAlign.Center)
@@ -319,27 +319,27 @@ export struct RecognizePage {
       Column() {
         SymbolGlyph(icon)
           .fontSize(22)
-          .fontColor(['#0071E3'])
+          .fontColor([$r('app.color.accent_blue')])
       }
       .width(40)
       .height(40)
       .borderRadius(10)
-      .backgroundColor('#E8F0FE')
+      .backgroundColor($r('app.color.icon_bg'))
       .justifyContent(FlexAlign.Center)
 
       Column({ space: 2 }) {
         Text(title).fontSize(15).fontWeight(FontWeight.Medium)
-        Text(desc).fontSize(12).fontColor('#6E6E73')
+        Text(desc).fontSize(12).fontColor($r('app.color.text_secondary'))
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
 
-      Text('›').fontSize(18).fontColor('#86868B')
+      Text('›').fontSize(18).fontColor($r('app.color.text_secondary'))
     }
     .width('100%')
     .padding(12)
     .borderRadius(12)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor($r('app.color.card_background'))
     .onClick(() => action())
   }
 }

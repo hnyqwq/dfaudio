@@ -298,7 +298,7 @@ export struct OverviewPage {
       },
       secondaryButton: {
         value: writeText,
-        fontColor: '#0071E3',
+        fontColor: $r('app.color.accent_blue'),
         action: () => {
           TranscriptImporter.apply(ctx, file).then(() => {
             this.refresh();
@@ -316,12 +316,12 @@ export struct OverviewPage {
           Row({ space: 32 }) {
             Column({ space: 2 }) {
               Text(`${this.total}`).fontSize(36).fontWeight(FontWeight.Bold)
-              Text($r('app.string.stat_imported')).fontSize(13).fontColor('#6E6E73')
+              Text($r('app.string.stat_imported')).fontSize(13).fontColor($r('app.color.text_secondary'))
             }.alignItems(HorizontalAlign.Start)
 
             Column({ space: 2 }) {
-              Text(`${this.done}`).fontSize(36).fontWeight(FontWeight.Bold).fontColor('#0071E3')
-              Text($r('app.string.stat_recognized')).fontSize(13).fontColor('#6E6E73')
+              Text(`${this.done}`).fontSize(36).fontWeight(FontWeight.Bold).fontColor($r('app.color.accent_blue'))
+              Text($r('app.string.stat_recognized')).fontSize(13).fontColor($r('app.color.text_secondary'))
             }.alignItems(HorizontalAlign.Start)
 
             Blank()
@@ -330,7 +330,7 @@ export struct OverviewPage {
               Text(`${Math.round(this.done * 100 / this.total)}%`)
                 .fontSize(28)
                 .fontWeight(FontWeight.Bold)
-                .fontColor('#0071E3')
+                .fontColor($r('app.color.accent_blue'))
             }
           }
           .width('100%')
@@ -340,14 +340,14 @@ export struct OverviewPage {
           }
 
           if (this.statsLine.length > 0) {
-            Text(this.statsLine).fontSize(12).fontColor('#6E6E73')
+            Text(this.statsLine).fontSize(12).fontColor($r('app.color.text_secondary'))
           }
         }
         .alignItems(HorizontalAlign.Start)
         .width('100%')
         .padding(16)
         .borderRadius(16)
-        .backgroundColor('#F5F5F7')
+        .backgroundColor($r('app.color.page_background'))
 
         // 导入卡
         Column({ space: 12 }) {
@@ -387,7 +387,7 @@ export struct OverviewPage {
         .width('100%')
         .padding(16)
         .borderRadius(16)
-        .backgroundColor('#F5F5F7')
+        .backgroundColor($r('app.color.page_background'))
 
         // 示例压缩包卡：检测服务器 → 分类分组（全选/单选）→ 开始下载
         Column({ space: 12 }) {
@@ -398,15 +398,15 @@ export struct OverviewPage {
           })
           if (this.zipsChecked) {
             if (this.zipGroups.length === 0) {
-              Text($r('app.string.no_sample_zips')).fontSize(13).fontColor('#B00020')
+              Text($r('app.string.no_sample_zips')).fontSize(13).fontColor($r('app.color.error_red'))
             } else {
               ForEach(this.zipGroups, (g: ZipGroupData) => {
                 Column({ space: 8 }) {
                   Row({ space: 8 }) {
                     Text(this.catLabel(g.cat)).fontSize(15).fontWeight(FontWeight.Medium)
-                    Text(`${g.items.length}`).fontSize(13).fontColor('#6E6E73')
+                    Text(`${g.items.length}`).fontSize(13).fontColor($r('app.color.text_secondary'))
                     Blank()
-                    Text(this.fmtSizeFor(g.cat, this.groupSize(g))).fontSize(13).fontColor('#6E6E73')
+                    Text(this.fmtSizeFor(g.cat, this.groupSize(g))).fontSize(13).fontColor($r('app.color.text_secondary'))
                     Button(this.groupAllSelected(g) ? $r('app.string.deselect_all') : $r('app.string.select_all'))
                       .fontSize(12)
                       .height(28)
@@ -422,11 +422,11 @@ export struct OverviewPage {
                     Row({ space: 10 }) {
                       Checkbox({ name: z.url, group: 'zipItems' })
                         .select(this.isSel(z))
-                        .selectedColor('#0071E3')
+                        .selectedColor($r('app.color.accent_blue'))
                         .width(20)
                         .height(20)
                       Text(z.name).fontSize(14).layoutWeight(1)
-                      Text(this.fmtSizeFor(g.cat, z.sizeMb)).fontSize(12).fontColor('#6E6E73')
+                      Text(this.fmtSizeFor(g.cat, z.sizeMb)).fontSize(12).fontColor($r('app.color.text_secondary'))
                     }
                     .width('100%')
                     .onClick(() => {
@@ -437,14 +437,14 @@ export struct OverviewPage {
                 .width('100%')
                 .padding(12)
                 .borderRadius(12)
-                .backgroundColor('#FFFFFF')
+                .backgroundColor($r('app.color.card_background'))
               }, (g: ZipGroupData) => g.cat)
             }
           }
           if (this.pendingParts.length > 0) {
             Text(this.getStrFmt($r('app.string.selected_fmt'), this.pendingParts.length,
               this.fmtSize(this.pendingSizeMb())))
-              .fontSize(13).fontColor('#0071E3')
+              .fontSize(13).fontColor($r('app.color.accent_blue'))
             Button(this.scanning
               ? this.getStr($r('app.string.parts_processing'))
               : this.getStrFmt($r('app.string.start_download_fmt'), this.pendingParts.length,
@@ -459,14 +459,14 @@ export struct OverviewPage {
             Progress({ value: this.downloadPct, total: 100, type: ProgressType.Capsule }).width('100%')
           }
           if (this.partsStatus.length > 0) {
-            Text(this.partsStatus).fontSize(13).fontColor('#0071E3')
+            Text(this.partsStatus).fontSize(13).fontColor($r('app.color.accent_blue'))
           }
         }
         .alignItems(HorizontalAlign.Start)
         .width('100%')
         .padding(16)
         .borderRadius(16)
-        .backgroundColor('#F5F5F7')
+        .backgroundColor($r('app.color.page_background'))
 
         // 日志卡
         Column({ space: 8 }) {
@@ -475,7 +475,7 @@ export struct OverviewPage {
             Text(this.logText)
               .fontSize(12)
               .fontFamily('monospace')
-              .fontColor('#6E6E73')
+              .fontColor($r('app.color.text_secondary'))
               .width('100%')
               .padding(12)
           }
@@ -483,14 +483,14 @@ export struct OverviewPage {
           .height(180)
           .align(Alignment.Bottom)
           .scrollBar(BarState.Auto)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor($r('app.color.card_background'))
           .borderRadius(10)
         }
         .alignItems(HorizontalAlign.Start)
         .width('100%')
         .padding(16)
         .borderRadius(16)
-        .backgroundColor('#F5F5F7')
+        .backgroundColor($r('app.color.page_background'))
       }
       .alignItems(HorizontalAlign.Start)
       .width('100%')
@@ -509,27 +509,27 @@ export struct OverviewPage {
       Column() {
         SymbolGlyph(icon)
           .fontSize(22)
-          .fontColor(['#0071E3'])
+          .fontColor([$r('app.color.accent_blue')])
       }
       .width(40)
       .height(40)
       .borderRadius(10)
-      .backgroundColor('#E8F0FE')
+      .backgroundColor($r('app.color.icon_bg'))
       .justifyContent(FlexAlign.Center)
 
       Column({ space: 2 }) {
         Text(title).fontSize(15).fontWeight(FontWeight.Medium)
-        Text(desc).fontSize(12).fontColor('#6E6E73')
+        Text(desc).fontSize(12).fontColor($r('app.color.text_secondary'))
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
 
-      Text('›').fontSize(18).fontColor('#86868B')
+      Text('›').fontSize(18).fontColor($r('app.color.text_secondary'))
     }
     .width('100%')
     .padding(12)
     .borderRadius(12)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor($r('app.color.card_background'))
     .onClick(() => action())
   }
 }

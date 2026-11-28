@@ -47,19 +47,19 @@ export struct BrowsePage {
             Column({ space: 2 }) {
               Text(it.fileName).fontSize(15).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
               Row({ space: 8 }) {
-                Text(CATEGORY_NAMES[it.category]).fontSize(12).fontColor('#0071E3')
+                Text(CATEGORY_NAMES[it.category]).fontSize(12).fontColor($r('app.color.accent_blue'))
                 if (it.subCategory.length > 0) {
-                  Text(it.subCategory).fontSize(12).fontColor('#6E6E73')
+                  Text(it.subCategory).fontSize(12).fontColor($r('app.color.text_secondary'))
                 }
                 if (it.sceneTag.length > 0) {
-                  Text(it.sceneTag).fontSize(12).fontColor('#6E6E73')
+                  Text(it.sceneTag).fontSize(12).fontColor($r('app.color.text_secondary'))
                 }
                 if (it.text.length > 0) {
-                  Text($r('app.string.recognized_tag')).fontSize(12).fontColor('#34C759')
+                  Text($r('app.string.recognized_tag')).fontSize(12).fontColor($r('app.color.ok'))
                 }
               }
               if (it.text.length > 0) {
-                Text(it.text).fontSize(13).fontColor('#6E6E73').maxLines(2)
+                Text(it.text).fontSize(13).fontColor($r('app.color.text_secondary')).maxLines(2)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
               }
             }
@@ -67,7 +67,7 @@ export struct BrowsePage {
             .width('100%')
             .padding(12)
             .borderRadius(12)
-            .backgroundColor(this.playingKey === `${it.root}|${it.relPath}` ? '#E3F0FD' : '#F5F5F7')
+            .backgroundColor(this.playingKey === `${it.root}|${it.relPath}` ? $r('app.color.icon_bg') : $r('app.color.page_background'))
             .onClick(async () => {
               const ctx = AppStorage.get<common.UIAbilityContext>('context');
               if (ctx === undefined) return;

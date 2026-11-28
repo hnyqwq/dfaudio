@@ -122,7 +122,7 @@ export struct SettingsPanel {
       Column({ space: 12 }) {
         Text($r('app.string.preset_title')).fontSize(17).fontWeight(FontWeight.Medium)
         Text($r('app.string.preset_hint'))
-          .fontSize(13).fontColor('#6E6E73')
+          .fontSize(13).fontColor($r('app.color.text_secondary'))
         ForEach(PRESETS, (p: ClassifierPreset) => {
           Row({ space: 12 }) {
             Radio({ value: p.id, group: 'preset' })
@@ -136,7 +136,7 @@ export struct SettingsPanel {
               .width(20).height(20)
             Column({ space: 2 }) {
               Text(p.nameRes).fontSize(15)
-              Text(p.describeRes).fontSize(12).fontColor('#6E6E73')
+              Text(p.describeRes).fontSize(12).fontColor($r('app.color.text_secondary'))
             }
             .alignItems(HorizontalAlign.Start)
             .layoutWeight(1)
@@ -144,20 +144,20 @@ export struct SettingsPanel {
           .width('100%')
           .padding(10)
           .borderRadius(10)
-          .backgroundColor('#F5F5F7')
+          .backgroundColor($r('app.color.page_background'))
         }, (p: ClassifierPreset) => p.id)
 
         Text($r('app.string.settings_pairing')).fontSize(17).fontWeight(FontWeight.Medium).margin({ top: 16 })
         Text($r('app.string.settings_pairing_desc'))
-          .fontSize(13).fontColor('#6E6E73')
+          .fontSize(13).fontColor($r('app.color.text_secondary'))
 
         Text($r('app.string.settings_exchange')).fontSize(17).fontWeight(FontWeight.Medium).margin({ top: 16 })
         Text($r('app.string.settings_exchange_desc'))
-          .fontSize(13).fontColor('#6E6E73')
+          .fontSize(13).fontColor($r('app.color.text_secondary'))
 
         Text($r('app.string.settings_server')).fontSize(17).fontWeight(FontWeight.Medium).margin({ top: 16 })
         Text($r('app.string.settings_server_hint'))
-          .fontSize(13).fontColor('#6E6E73')
+          .fontSize(13).fontColor($r('app.color.text_secondary'))
         TextInput({ placeholder: DEFAULT_SERVER_BASE, text: this.serverBase })
           .onChange((v: string) => {
             AppState.saveServerBase(v);
@@ -173,13 +173,13 @@ export struct SettingsPanel {
 
         Row({ space: 8 }) {
           Text($r('app.string.storage_zips')).fontSize(14).layoutWeight(1)
-          Text(`${this.zipsSizeMb}MB`).fontSize(14).fontColor('#6E6E73')
+          Text(`${this.zipsSizeMb}MB`).fontSize(14).fontColor($r('app.color.text_secondary'))
         }
         .width('100%')
 
         Row({ space: 8 }) {
           Text($r('app.string.storage_models')).fontSize(14).layoutWeight(1)
-          Text(`${this.modelsSizeMb}MB`).fontSize(14).fontColor('#6E6E73')
+          Text(`${this.modelsSizeMb}MB`).fontSize(14).fontColor($r('app.color.text_secondary'))
         }
         .width('100%')
 
@@ -196,7 +196,7 @@ export struct SettingsPanel {
               },
               secondaryButton: {
                 value: this.getStr($r('app.string.storage_confirm_ok')),
-                fontColor: '#0071E3',
+                fontColor: $r('app.color.accent_blue'),
                 action: () => {
                   this.cleanZips();
                 }
@@ -206,7 +206,7 @@ export struct SettingsPanel {
 
         Text($r('app.string.settings_recognition')).fontSize(17).fontWeight(FontWeight.Medium).margin({ top: 16 })
         Text($r('app.string.settings_recognition_hint'))
-          .fontSize(13).fontColor('#6E6E73')
+          .fontSize(13).fontColor($r('app.color.text_secondary'))
 
         Select(this.getLangOptions())
           .selected(this.langIndex())

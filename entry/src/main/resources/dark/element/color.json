@@ -39,6 +39,18 @@
     {
       "name": "title_text",
       "value": "#E5FFFFFF"
+    },
+    {
+      "name": "accent_blue",
+      "value": "#4D8CFF"
+    },
+    {
+      "name": "error_red",
+      "value": "#FF6B54"
+    },
+    {
+      "name": "icon_bg",
+      "value": "#233047"
     }
   ]
 }
