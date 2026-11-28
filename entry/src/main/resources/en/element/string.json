@@ -57,12 +57,24 @@
       "value": "Import zip archives"
     },
     {
+      "name": "import_zip_desc",
+      "value": "Import from the file picker, multiple selection supported"
+    },
+    {
       "name": "import_transcripts",
       "value": "Import transcripts (JSON)"
     },
     {
+      "name": "import_transcripts_desc",
+      "value": "Pick an exchange file, preview then write to the index"
+    },
+    {
       "name": "full_scan",
       "value": "Full scan (sandbox audio/)"
+    },
+    {
+      "name": "full_scan_desc",
+      "value": "Re-scan Media and Localized folders in the sandbox"
     },
     {
       "name": "importing",

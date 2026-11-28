@@ -271,7 +271,8 @@ export struct OverviewPage {
         // 导入卡
         Column({ space: 4 }) {
           Text($r('app.string.import_title')).fontSize(17).fontWeight(FontWeight.Medium)
-          this.menuRow($r('app.string.import_zip'), async () => {
+          this.menuRow($r('sys.symbol.square_and_arrow_down'), $r('app.string.import_zip'),
+            $r('app.string.import_zip_desc'), async () => {
             this.scanning = true;
             try {
               const ctx = AppStorage.get<common.UIAbilityContext>('context');
@@ -283,10 +284,12 @@ export struct OverviewPage {
               this.scanning = false;
             }
           })
-          this.menuRow($r('app.string.import_transcripts'), () => {
+          this.menuRow($r('sys.symbol.doc_text'), $r('app.string.import_transcripts'),
+            $r('app.string.import_transcripts_desc'), () => {
             this.importTranscripts();
           })
-          this.menuRow($r('app.string.full_scan'), async () => {
+          this.menuRow($r('sys.symbol.magnifyingglass'), $r('app.string.full_scan'),
+            $r('app.string.full_scan_desc'), async () => {
             this.scanning = true;
             try {
               const ctx = AppStorage.get<common.UIAbilityContext>('context');
@@ -412,16 +415,33 @@ export struct OverviewPage {
     .align(Alignment.Top)
   }
 
-  /** 菜单行：整行可点击，右侧箭头 */
+  /** 菜单行：图标 + 标题 + 副标题，整行可点击，右侧箭头 */
   @Builder
-  menuRow(label: Resource, action: () => void) {
-    Row({ space: 8 }) {
-      Text(label).fontSize(15).layoutWeight(1)
+  menuRow(icon: Resource, title: Resource, desc: Resource, action: () => void) {
+    Row({ space: 12 }) {
+      Column() {
+        SymbolGlyph(icon)
+          .fontSize(22)
+          .fontColor(['#0071E3'])
+      }
+      .width(40)
+      .height(40)
+      .borderRadius(10)
+      .backgroundColor('#E8F0FE')
+      .justifyContent(FlexAlign.Center)
+
+      Column({ space: 2 }) {
+        Text(title).fontSize(15).fontWeight(FontWeight.Medium)
+        Text(desc).fontSize(12).fontColor('#6E6E73')
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+
       Text('›').fontSize(18).fontColor('#86868B')
     }
     .width('100%')
-    .padding(14)
-    .borderRadius(10)
+    .padding(12)
+    .borderRadius(12)
     .backgroundColor('#FFFFFF')
     .onClick(() => action())
   }

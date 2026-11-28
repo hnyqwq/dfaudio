@@ -57,12 +57,24 @@
       "value": "导入 zip 压缩包"
     },
     {
+      "name": "import_zip_desc",
+      "value": "从本地文件选择器导入，支持一次多选"
+    },
+    {
       "name": "import_transcripts",
       "value": "导入识别结果（JSON）"
     },
     {
+      "name": "import_transcripts_desc",
+      "value": "选择交换文件，预演确认后写入索引库"
+    },
+    {
       "name": "full_scan",
       "value": "全量扫描索引（沙箱 audio/）"
+    },
+    {
+      "name": "full_scan_desc",
+      "value": "重新扫描沙箱内 Media 与 Localized 目录"
     },
     {
       "name": "importing",
