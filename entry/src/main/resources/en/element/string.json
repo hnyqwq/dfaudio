@@ -361,6 +361,34 @@
       "value": "Interoperable with the PC version: UTF-8, PascalCase keys, case-insensitive reading; dry-run before writing."
     },
     {
+      "name": "storage_title",
+      "value": "Storage"
+    },
+    {
+      "name": "storage_zips",
+      "value": "Downloaded archives"
+    },
+    {
+      "name": "storage_models",
+      "value": "Recognition models"
+    },
+    {
+      "name": "storage_clean",
+      "value": "Clear downloaded archives"
+    },
+    {
+      "name": "storage_confirm_title",
+      "value": "Clear confirmation"
+    },
+    {
+      "name": "storage_confirm_msg",
+      "value": "All downloaded archives will be deleted (index entries are kept). You can download again later. Continue?"
+    },
+    {
+      "name": "storage_confirm_ok",
+      "value": "Clear"
+    },
+    {
       "name": "settings_title",
       "value": "Settings"
     },

@@ -1,3 +1,5 @@
+import { fileIo as fs } from '@kit.CoreFileKit';
+import { common } from '@kit.AbilityKit';
 import { AppState } from '../services/AppState';
 import { PRESETS, ClassifierPreset } from '../core/indexing/ClassifierPreset';
 
@@ -5,6 +7,77 @@ import { PRESETS, ClassifierPreset } from '../core/indexing/ClassifierPreset';
 export struct SettingsPanel {
   @Link showPanel: boolean;
   @StorageLink('presetId') presetId: string = 'df';
+  @State zipsSizeMb: number = 0;
+  @State modelsSizeMb: number = 0;
+  @State cleaning: boolean = false;
+
+  aboutToAppear(): void {
+    this.refreshStorage();
+  }
+
+  getStr(res: Resource): string {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx === undefined) {
+      return '';
+    }
+    return ctx.resourceManager.getStringSync(res);
+  }
+
+  /** 统计目录内文件总大小（MB），目录不存在按 0 计 */
+  dirSizeMb(dir: string): number {
+    let sum = 0;
+    let files: string[] = [];
+    try {
+      files = fs.listFileSync(dir);
+    } catch (e) {
+      return 0;
+    }
+    for (const f of files) {
+      try {
+        const st = fs.statSync(`${dir}/${f}`);
+        sum += st.size;
+      } catch (e) {
+        // 单个文件读取失败忽略
+      }
+    }
+    return Math.round(sum / 1024 / 1024 * 10) / 10;
+  }
+
+  /** 重新统计占用 */
+  refreshStorage(): void {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx === undefined) {
+      return;
+    }
+    this.zipsSizeMb = this.dirSizeMb(`${ctx.filesDir}/zips`);
+    this.modelsSizeMb = this.dirSizeMb(`${ctx.filesDir}/models`);
+  }
+
+  /** 清理已下载分卷（files/zips 下全部文件） */
+  cleanZips(): void {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx === undefined) {
+      return;
+    }
+    const dir = `${ctx.filesDir}/zips`;
+    let files: string[] = [];
+    try {
+      files = fs.listFileSync(dir);
+    } catch (e) {
+      return;
+    }
+    let removed = 0;
+    for (const f of files) {
+      try {
+        fs.unlinkSync(`${dir}/${f}`);
+        removed++;
+      } catch (e) {
+        // 单个文件删除失败忽略
+      }
+    }
+    this.refreshStorage();
+    AppState.log(`[storage] cleared zips: ${removed}`);
+  }
 
   build() {
     Scroll() {
@@ -43,6 +116,41 @@ export struct SettingsPanel {
         Text($r('app.string.settings_exchange')).fontSize(17).fontWeight(FontWeight.Medium).margin({ top: 16 })
         Text($r('app.string.settings_exchange_desc'))
           .fontSize(13).fontColor('#6E6E73')
+
+        Text($r('app.string.storage_title')).fontSize(17).fontWeight(FontWeight.Medium).margin({ top: 16 })
+
+        Row({ space: 8 }) {
+          Text($r('app.string.storage_zips')).fontSize(14).layoutWeight(1)
+          Text(`${this.zipsSizeMb}MB`).fontSize(14).fontColor('#6E6E73')
+        }
+        .width('100%')
+
+        Row({ space: 8 }) {
+          Text($r('app.string.storage_models')).fontSize(14).layoutWeight(1)
+          Text(`${this.modelsSizeMb}MB`).fontSize(14).fontColor('#6E6E73')
+        }
+        .width('100%')
+
+        Button(this.cleaning ? $r('app.string.parts_processing') : $r('app.string.storage_clean'))
+          .width('100%')
+          .enabled(this.zipsSizeMb > 0 && !this.cleaning)
+          .onClick(() => {
+            AlertDialog.show({
+              title: this.getStr($r('app.string.storage_confirm_title')),
+              message: this.getStr($r('app.string.storage_confirm_msg')),
+              primaryButton: {
+                value: this.getStr($r('app.string.cancel')),
+                action: () => {}
+              },
+              secondaryButton: {
+                value: this.getStr($r('app.string.storage_confirm_ok')),
+                fontColor: '#0071E3',
+                action: () => {
+                  this.cleanZips();
+                }
+              }
+            });
+          })
       }
       .alignItems(HorizontalAlign.Start)
       .width('100%')

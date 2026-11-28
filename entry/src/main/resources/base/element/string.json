@@ -361,6 +361,34 @@
       "value": "与 PC 版互通：UTF-8、PascalCase 键名、键名大小写不敏感读取；导入前先预演（命中/将更新计数）再写库。"
     },
     {
+      "name": "storage_title",
+      "value": "存储占用"
+    },
+    {
+      "name": "storage_zips",
+      "value": "已下载分卷"
+    },
+    {
+      "name": "storage_models",
+      "value": "识别模型"
+    },
+    {
+      "name": "storage_clean",
+      "value": "清理已下载分卷"
+    },
+    {
+      "name": "storage_confirm_title",
+      "value": "清理确认"
+    },
+    {
+      "name": "storage_confirm_msg",
+      "value": "将删除所有已下载的分卷压缩包（不影响已入库的索引），之后可重新下载。确定清理？"
+    },
+    {
+      "name": "storage_confirm_ok",
+      "value": "确认清理"
+    },
+    {
       "name": "settings_title",
       "value": "设置"
     },
