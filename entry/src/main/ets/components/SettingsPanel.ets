@@ -5,8 +5,6 @@ import { PRESETS, ClassifierPreset } from '../core/indexing/ClassifierPreset';
 export struct SettingsPanel {
   @Link showPanel: boolean;
   @StorageLink('presetId') presetId: string = 'df';
-  @State mediaDir: string = '';
-  @State localizedDir: string = '';
 
   build() {
     Scroll() {
@@ -37,15 +35,6 @@ export struct SettingsPanel {
           .borderRadius(10)
           .backgroundColor('#F5F5F7')
         }, (p: ClassifierPreset) => p.id)
-
-        Text($r('app.string.settings_audio_dir')).fontSize(17).fontWeight(FontWeight.Medium).margin({ top: 8 })
-        Text($r('app.string.settings_dir_hint'))
-          .fontSize(13).fontColor('#6E6E73')
-
-        TextInput({ placeholder: '…/audio/Media', text: this.mediaDir })
-          .onChange((v: string) => { this.mediaDir = v; })
-        TextInput({ placeholder: '…/audio/Localized', text: this.localizedDir })
-          .onChange((v: string) => { this.localizedDir = v; })
 
         Text($r('app.string.settings_pairing')).fontSize(17).fontWeight(FontWeight.Medium).margin({ top: 16 })
         Text($r('app.string.settings_pairing_desc'))

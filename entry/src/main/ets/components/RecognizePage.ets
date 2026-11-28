@@ -240,14 +240,20 @@ export struct RecognizePage {
         // 日志卡
         Column({ space: 8 }) {
           Text($r('app.string.logs')).fontSize(17).fontWeight(FontWeight.Medium)
-          Text(this.logText)
-            .fontSize(12)
-            .fontFamily('monospace')
-            .fontColor('#6E6E73')
-            .width('100%')
-            .padding(12)
-            .backgroundColor('#FFFFFF')
-            .borderRadius(10)
+          Scroll() {
+            Text(this.logText)
+              .fontSize(12)
+              .fontFamily('monospace')
+              .fontColor('#6E6E73')
+              .width('100%')
+              .padding(12)
+          }
+          .width('100%')
+          .height(180)
+          .align(Alignment.Bottom)
+          .scrollBar(BarState.Auto)
+          .backgroundColor('#FFFFFF')
+          .borderRadius(10)
         }
         .alignItems(HorizontalAlign.Start)
         .width('100%')

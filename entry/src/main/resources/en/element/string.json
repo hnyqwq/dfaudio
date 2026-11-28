@@ -345,14 +345,6 @@
       "value": "Infers category from folder names (voice/music/sfx/ui/ambience) for arbitrary audio packs"
     },
     {
-      "name": "settings_audio_dir",
-      "value": "Audio roots"
-    },
-    {
-      "name": "settings_dir_hint",
-      "value": "Sandbox folders (files/audio/…). PC's WwiseAudio\\Media and WwiseAudio\\Localized map to these two folders; zip archives are also supported and paired by virtual paths."
-    },
-    {
       "name": "settings_pairing",
       "value": "Pairing"
     },

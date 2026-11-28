@@ -345,14 +345,6 @@
       "value": "按 zip 内目录名推断分类（voice/music/sfx/ui/ambience），适合非 DF 命名的任意音频包"
     },
     {
-      "name": "settings_audio_dir",
-      "value": "音频根目录"
-    },
-    {
-      "name": "settings_dir_hint",
-      "value": "沙箱内目录（files/audio/…）。PC 版的 WwiseAudio\\Media 与 WwiseAudio\\Localized 对应这里两个子目录；也可放 zip 压缩包，扫描时按 zip 内虚拟路径配对。"
-    },
-    {
       "name": "settings_pairing",
       "value": "配对规则"
     },
