@@ -2,6 +2,7 @@ import { http } from '@kit.NetworkKit';
 import { request } from '@kit.BasicServicesKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
+import { util } from '@kit.ArkTS';
 
 /** 默认服务器根地址：模型与示例压缩包都从这里检测/下载 */
 export const DEFAULT_SERVER_BASE = 'https://app.hnyqwq.cn/DFAudioStudio';
@@ -170,10 +171,23 @@ export class RemoteCatalog {
       const it = new RemoteItem();
       it.name = 'transcripts.json';
       it.url = url;
+      // 响应头键名大小写不敏感地找 content-length
       const header = (res.header ?? {}) as Record<string, string>;
-      const len = header['content-length'] ?? header['Content-Length'] ?? '0';
-      const bytes = Number(len);
-      it.sizeMb = bytes > 0 ? Math.round(bytes / 1024 / 1024 * 10) / 10 : 0;
+      for (const k of Object.keys(header)) {
+        if (k.toLowerCase() === 'content-length') {
+          const b = Number(header[k]);
+          if (b > 0) {
+            it.sizeMb = Math.round(b / 1024 / 1024 * 10) / 10;
+          }
+          break;
+        }
+      }
+      // 兜底：响应头缺失时按响应体实际字节数计
+      if (it.sizeMb === 0 && typeof res.result === 'string' && res.result.length > 0) {
+        const enc = new util.TextEncoder();
+        const bytes: Uint8Array = enc.encode(res.result);
+        it.sizeMb = Math.round(bytes.length / 1024 / 1024 * 10) / 10;
+      }
       return it;
     } catch (e) {
       return null;

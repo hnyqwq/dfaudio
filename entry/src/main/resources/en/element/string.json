@@ -90,7 +90,7 @@
     },
     {
       "name": "sample_zips_desc",
-      "value": "Detect sample archives and split parts on the server; select to download and import"
+      "value": "Detect preset transcripts, sample archives and split parts on the server"
     },
     {
       "name": "group_voice",

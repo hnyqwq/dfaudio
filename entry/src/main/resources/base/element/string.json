@@ -90,7 +90,7 @@
     },
     {
       "name": "sample_zips_desc",
-      "value": "从服务器检测示例包与分卷，选中后下载并导入"
+      "value": "从服务器检测预置识别结果、示例包与分卷"
     },
     {
       "name": "group_voice",
