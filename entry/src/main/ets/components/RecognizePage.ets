@@ -1,9 +1,11 @@
 import { AppState } from '../services/AppState';
 import { TranscriptionQueue } from '../services/TranscriptionQueue';
 import { RemoteCatalog, RemoteItem, SERVER_BASE } from '../services/RemoteCatalog';
-import { common } from '@kit.AbilityKit';
+import { common, Want } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { picker } from '@kit.CoreFileKit';
+
+const PRIVACY_URL = 'https://agreement-drcn.hispace.dbankcloud.cn/index.html?lang=zh&agreementId=2093979091819615488';
 
 @Component
 export struct RecognizePage {
@@ -259,6 +261,18 @@ export struct RecognizePage {
         .padding(16)
         .borderRadius(16)
         .backgroundColor('#F5F5F7')
+
+        // 隐私协议
+        Row() {
+          Text($r('app.string.privacy_policy'))
+            .fontSize(12)
+            .fontColor('#0071E3')
+        }
+        .width('100%')
+        .justifyContent(FlexAlign.Center)
+        .onClick(() => {
+          this.openPrivacy();
+        })
       }
       .alignItems(HorizontalAlign.Start)
       .width('100%')
@@ -268,6 +282,19 @@ export struct RecognizePage {
     .height('100%')
     .scrollBar(BarState.Off)
     .align(Alignment.Top)
+  }
+
+  /** 打开系统浏览器查看隐私协议 */
+  openPrivacy(): void {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx === undefined) {
+      return;
+    }
+    const want: Want = {
+      action: 'ohos.want.action.viewData',
+      uri: PRIVACY_URL,
+    };
+    ctx.startAbility(want);
   }
 
   /** 菜单行：图标 + 标题 + 副标题，整行可点击，右侧箭头 */

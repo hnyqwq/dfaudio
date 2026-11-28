@@ -125,6 +125,10 @@
       "value": "Transcripts"
     },
     {
+      "name": "privacy_policy",
+      "value": "Privacy Policy"
+    },
+    {
       "name": "source_local",
       "value": "Local"
     },
