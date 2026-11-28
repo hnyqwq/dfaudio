@@ -1,7 +1,7 @@
 import { AppState } from '../services/AppState';
 import { ZipImporter } from '../services/ZipImporter';
 import { Scanner } from '../core/services/Scanner';
-import { RemoteCatalog, RemoteItem, zipCategory, SERVER_BASE } from '../services/RemoteCatalog';
+import { RemoteCatalog, RemoteItem, zipCategory } from '../services/RemoteCatalog';
 import { TranscriptImporter } from '../services/TranscriptImporter';
 import { TranscriptFile, TranscriptImportPlan } from '../core/services/TranscriptTransfer';
 import { common } from '@kit.AbilityKit';
@@ -156,12 +156,25 @@ export struct OverviewPage {
     return sum;
   }
 
-  /** 大小显示：>=1GB 用 GB，否则 MB */
+  /** 大小显示：统一用 MB */
   fmtSize(sizeMb: number): string {
-    if (sizeMb >= 1024) {
-      return `${(sizeMb / 1024).toFixed(1)}GB`;
-    }
     return `${Math.round(sizeMb)}MB`;
+  }
+
+  /** 小文件（识别结果等）自动匹配 KB/MB 显示 */
+  fmtSizeAuto(sizeMb: number): string {
+    if (sizeMb < 1) {
+      return `${Math.round(sizeMb * 1024)}KB`;
+    }
+    return `${sizeMb.toFixed(1)}MB`;
+  }
+
+  /** 按分组选择大小格式：识别结果自动匹配 KB/MB，其余分卷用 MB */
+  fmtSizeFor(cat: string, sizeMb: number): string {
+    if (cat === 'transcripts') {
+      return this.fmtSizeAuto(sizeMb);
+    }
+    return this.fmtSize(sizeMb);
   }
 
   catLabel(cat: string): Resource {
@@ -393,7 +406,7 @@ export struct OverviewPage {
                     Text(this.catLabel(g.cat)).fontSize(15).fontWeight(FontWeight.Medium)
                     Text(`${g.items.length}`).fontSize(13).fontColor('#6E6E73')
                     Blank()
-                    Text(this.fmtSize(this.groupSize(g))).fontSize(13).fontColor('#6E6E73')
+                    Text(this.fmtSizeFor(g.cat, this.groupSize(g))).fontSize(13).fontColor('#6E6E73')
                     Button(this.groupAllSelected(g) ? $r('app.string.deselect_all') : $r('app.string.select_all'))
                       .fontSize(12)
                       .height(28)
@@ -407,22 +420,13 @@ export struct OverviewPage {
 
                   ForEach(g.items, (z: RemoteItem) => {
                     Row({ space: 10 }) {
-                      Column() {
-                        SymbolGlyph($r('sys.symbol.checkmark'))
-                          .fontSize(12)
-                          .fontColor([this.isSel(z) ? '#FFFFFF' : Color.Transparent])
-                      }
-                      .width(20)
-                      .height(20)
-                      .borderRadius(10)
-                      .justifyContent(FlexAlign.Center)
-                      .backgroundColor(this.isSel(z) ? '#0071E3' : Color.Transparent)
-                      .border({
-                        width: 1,
-                        color: this.isSel(z) ? '#0071E3' : '#C7C7CC'
-                      })
+                      Checkbox({ name: z.url, group: 'zipItems' })
+                        .select(this.isSel(z))
+                        .selectedColor('#0071E3')
+                        .width(20)
+                        .height(20)
                       Text(z.name).fontSize(14).layoutWeight(1)
-                      Text(this.fmtSize(z.sizeMb)).fontSize(12).fontColor('#6E6E73')
+                      Text(this.fmtSizeFor(g.cat, z.sizeMb)).fontSize(12).fontColor('#6E6E73')
                     }
                     .width('100%')
                     .onClick(() => {

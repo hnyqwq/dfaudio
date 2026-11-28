@@ -2,11 +2,18 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { AppState } from '../services/AppState';
 import { PRESETS, ClassifierPreset } from '../core/indexing/ClassifierPreset';
+import { DEFAULT_SERVER_BASE } from '../services/RemoteCatalog';
+
+/** 可选识别语言（Whisper 语言代码） */
+const LANG_CODES: string[] = ['auto', 'zh', 'en', 'ja'];
 
 @Component
 export struct SettingsPanel {
   @Link showPanel: boolean;
   @StorageLink('presetId') presetId: string = 'df';
+  @StorageLink('serverBase') serverBase: string = DEFAULT_SERVER_BASE;
+  @StorageLink('whisperLang') whisperLang: string = 'zh';
+  @StorageLink('skipThresholdSec') skipThresholdSec: number = 0.35;
   @State zipsSizeMb: number = 0;
   @State modelsSizeMb: number = 0;
   @State cleaning: boolean = false;
@@ -51,6 +58,37 @@ export struct SettingsPanel {
     }
     this.zipsSizeMb = this.dirSizeMb(`${ctx.filesDir}/zips`);
     this.modelsSizeMb = this.dirSizeMb(`${ctx.filesDir}/models`);
+  }
+
+  /** 可选识别语言（Whisper 语言代码） */
+  getLangOptions(): SelectOption[] {
+    const keys: Resource[] = [$r('app.string.lang_auto'), $r('app.string.lang_zh'),
+      $r('app.string.lang_en'), $r('app.string.lang_ja')];
+    const opts: SelectOption[] = [];
+    for (const k of keys) {
+      const o: SelectOption = { value: this.getStr(k) };
+      opts.push(o);
+    }
+    return opts;
+  }
+
+  langIndex(): number {
+    const i = LANG_CODES.indexOf(this.whisperLang);
+    return i >= 0 ? i : 0;
+  }
+
+  langLabel(code: string): Resource {
+    const i = LANG_CODES.indexOf(code);
+    if (i === 1) {
+      return $r('app.string.lang_zh');
+    }
+    if (i === 2) {
+      return $r('app.string.lang_en');
+    }
+    if (i === 3) {
+      return $r('app.string.lang_ja');
+    }
+    return $r('app.string.lang_auto');
   }
 
   /** 清理已下载分卷（files/zips 下全部文件） */
@@ -117,6 +155,20 @@ export struct SettingsPanel {
         Text($r('app.string.settings_exchange_desc'))
           .fontSize(13).fontColor('#6E6E73')
 
+        Text($r('app.string.settings_server')).fontSize(17).fontWeight(FontWeight.Medium).margin({ top: 16 })
+        Text($r('app.string.settings_server_hint'))
+          .fontSize(13).fontColor('#6E6E73')
+        TextInput({ placeholder: DEFAULT_SERVER_BASE, text: this.serverBase })
+          .onChange((v: string) => {
+            AppState.saveServerBase(v);
+          })
+        Button($r('app.string.settings_server_reset'))
+          .width('100%')
+          .onClick(() => {
+            this.serverBase = DEFAULT_SERVER_BASE;
+            AppState.saveServerBase(DEFAULT_SERVER_BASE);
+          })
+
         Text($r('app.string.storage_title')).fontSize(17).fontWeight(FontWeight.Medium).margin({ top: 16 })
 
         Row({ space: 8 }) {
@@ -150,6 +202,28 @@ export struct SettingsPanel {
                 }
               }
             });
+          })
+
+        Text($r('app.string.settings_recognition')).fontSize(17).fontWeight(FontWeight.Medium).margin({ top: 16 })
+        Text($r('app.string.settings_recognition_hint'))
+          .fontSize(13).fontColor('#6E6E73')
+
+        Select(this.getLangOptions())
+          .selected(this.langIndex())
+          .value(this.getStr(this.langLabel(this.whisperLang)))
+          .onSelect((index: number) => {
+            this.whisperLang = LANG_CODES[index];
+            AppState.saveWhisperLang(this.whisperLang);
+          })
+
+        Text($r('app.string.skip_threshold_label')).fontSize(14).margin({ top: 8 })
+        TextInput({ text: this.skipThresholdSec.toString() })
+          .onChange((v: string) => {
+            const n = parseFloat(v);
+            if (!Number.isNaN(n) && n >= 0) {
+              this.skipThresholdSec = n;
+              AppState.saveSkipThreshold(n);
+            }
           })
       }
       .alignItems(HorizontalAlign.Start)

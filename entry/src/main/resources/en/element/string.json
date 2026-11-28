@@ -397,6 +397,46 @@
       "value": "Clear"
     },
     {
+      "name": "settings_server",
+      "value": "Server"
+    },
+    {
+      "name": "settings_server_hint",
+      "value": "Enter the server base URL (e.g. https://example.com/DFAudioStudio). Go back and re-detect for changes to take effect"
+    },
+    {
+      "name": "settings_server_reset",
+      "value": "Reset to default"
+    },
+    {
+      "name": "settings_recognition",
+      "value": "Recognition"
+    },
+    {
+      "name": "settings_recognition_hint",
+      "value": "Recognition language and short-audio threshold take effect on the next run"
+    },
+    {
+      "name": "lang_auto",
+      "value": "Auto"
+    },
+    {
+      "name": "lang_zh",
+      "value": "Chinese"
+    },
+    {
+      "name": "lang_en",
+      "value": "English"
+    },
+    {
+      "name": "lang_ja",
+      "value": "Japanese"
+    },
+    {
+      "name": "skip_threshold_label",
+      "value": "Short audio skip threshold (sec)"
+    },
+    {
       "name": "settings_title",
       "value": "Settings"
     },

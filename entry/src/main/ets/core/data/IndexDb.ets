@@ -213,16 +213,16 @@ export class IndexDb {
     return items;
   }
 
-  /** 待识别队列：语音+音乐、状态为待识别/失败，跳过时长<0.35s 碎片与跳过关键词 */
-  async queryPending(limit: number): Promise<AudioItem[]> {
+  /** 待识别队列：语音+音乐、状态为待识别/失败，跳过时长小于阈值的碎片与跳过关键词 */
+  async queryPending(limit: number, minDurationSec: number): Promise<AudioItem[]> {
     const s = this.store;
     if (s === null) return [];
     const rs = await s.querySql(
       `SELECT * FROM ${TABLE}
        WHERE Category IN (${AudioCategory.Voice}, ${AudioCategory.Music})
          AND Status IN (${TranscribeStatus.Pending}, ${TranscribeStatus.Failed})
-         AND DurationSec >= 0.35
-       ORDER BY id LIMIT ?`, [limit]);
+         AND DurationSec >= ?
+       ORDER BY id LIMIT ?`, [minDurationSec, limit]);
     const items: AudioItem[] = [];
     while (rs.goToNextRow()) {
       const it = new AudioItem();
@@ -243,14 +243,14 @@ export class IndexDb {
   }
 
   /** 待识别数量（剩余） */
-  async pendingCount(): Promise<number> {
+  async pendingCount(minDurationSec: number): Promise<number> {
     const s = this.store;
     if (s === null) return 0;
     const rs = await s.querySql(
       `SELECT COUNT(*) AS C FROM ${TABLE}
        WHERE Category IN (${AudioCategory.Voice}, ${AudioCategory.Music})
          AND Status IN (${TranscribeStatus.Pending}, ${TranscribeStatus.Failed})
-         AND DurationSec >= 0.35`);
+         AND DurationSec >= ?`, [minDurationSec]);
     let n = 0;
     if (rs.goToNextRow()) n = rs.getLong(rs.getColumnIndex('C'));
     rs.close();

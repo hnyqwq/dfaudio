@@ -1,6 +1,7 @@
 import { preferences } from '@kit.ArkData';
 import { IndexDb } from '../core/data/IndexDb';
 import { Scanner, ScanRoot, ScanProgress, ScanStats } from '../core/services/Scanner';
+import { DEFAULT_SERVER_BASE } from './RemoteCatalog';
 
 /** 全局单例：数据库、扫描器与共享状态 */
 export class AppState {
@@ -17,8 +18,15 @@ export class AppState {
     try {
       AppState.prefs = await preferences.getPreferences(context, { name: 'settings' });
       AppStorage.setOrCreate<string>('presetId', await AppState.prefs.get('presetId', 'df') as string);
+      AppStorage.setOrCreate<string>('serverBase', await AppState.prefs.get('serverBase', DEFAULT_SERVER_BASE) as string);
+      AppStorage.setOrCreate<string>('whisperLang', await AppState.prefs.get('whisperLang', 'zh') as string);
+      AppStorage.setOrCreate<number>('skipThresholdSec',
+        await AppState.prefs.get('skipThresholdSec', 0.35) as number);
     } catch (e) {
       AppStorage.setOrCreate<string>('presetId', 'df');
+      AppStorage.setOrCreate<string>('serverBase', DEFAULT_SERVER_BASE);
+      AppStorage.setOrCreate<string>('whisperLang', 'zh');
+      AppStorage.setOrCreate<number>('skipThresholdSec', 0.35);
     }
     AppState.ready = true;
     AppStorage.setOrCreate<string>('logText', '暂无日志');
@@ -30,6 +38,37 @@ export class AppState {
     AppStorage.setOrCreate<string>('presetId', presetId);
     if (AppState.prefs !== null) {
       await AppState.prefs.put('presetId', presetId);
+      await AppState.prefs.flush();
+    }
+  }
+
+  /** 保存自定义服务器地址（去除首尾空格与末尾斜杠） */
+  static async saveServerBase(base: string): Promise<void> {
+    let v = base.trim();
+    while (v.endsWith('/')) {
+      v = v.slice(0, v.length - 1);
+    }
+    AppStorage.setOrCreate<string>('serverBase', v);
+    if (AppState.prefs !== null) {
+      await AppState.prefs.put('serverBase', v);
+      await AppState.prefs.flush();
+    }
+  }
+
+  /** 保存识别语言（Whisper 语言代码） */
+  static async saveWhisperLang(lang: string): Promise<void> {
+    AppStorage.setOrCreate<string>('whisperLang', lang);
+    if (AppState.prefs !== null) {
+      await AppState.prefs.put('whisperLang', lang);
+      await AppState.prefs.flush();
+    }
+  }
+
+  /** 保存短音频跳过阈值（秒） */
+  static async saveSkipThreshold(sec: number): Promise<void> {
+    AppStorage.setOrCreate<number>('skipThresholdSec', sec);
+    if (AppState.prefs !== null) {
+      await AppState.prefs.put('skipThresholdSec', sec);
       await AppState.prefs.flush();
     }
   }

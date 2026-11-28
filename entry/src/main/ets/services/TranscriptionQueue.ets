@@ -20,6 +20,10 @@ export class TranscriptionQueue {
                      onProgress: (done: number, remain: number, current: string, text: string) => void): Promise<boolean> {
     if (TranscriptionQueue.running) return true;
     if (!AppState.ready) return false;
+    // 自定义设置：识别语言与短音频跳过阈值（秒）
+    const lang: string = AppStorage.get<string>('whisperLang') ?? 'zh';
+    const minSec: number = AppStorage.get<number>('skipThresholdSec') ?? 0.35;
+    AppState.log(`[识别] 语言 ${lang}，跳过阈值 ${minSec}s`);
 
     // 加载模型（首次约 1 秒，mmap）
     const loaded: boolean = dfaudio.whisperLoad(modelPath) as boolean;
@@ -38,9 +42,9 @@ export class TranscriptionQueue {
 
     try {
       while (!TranscriptionQueue.stopRequested) {
-        const batch = await AppState.db.queryPending(10);
+        const batch = await AppState.db.queryPending(10, minSec);
         if (batch.length === 0) break;
-        const remain = await AppState.db.pendingCount();
+        const remain = await AppState.db.pendingCount(minSec);
 
         for (const item of batch) {
           if (TranscriptionQueue.stopRequested) break;
@@ -56,7 +60,7 @@ export class TranscriptionQueue {
           }
 
           await AppState.db.setStatus(item.id, TranscribeStatus.Running, Math.floor(Date.now() / 1000));
-          const text: string = dfaudio.whisperTranscribe(local, 'zh') as string;
+          const text: string = dfaudio.whisperTranscribe(local, lang) as string;
           done++;
 
           if (text.trim().length > 0) {
@@ -72,7 +76,7 @@ export class TranscriptionQueue {
     } finally {
       TranscriptionQueue.running = false;
       TranscriptionQueue.stopRequested = false;
-      const left = await AppState.db.pendingCount();
+      const left = await AppState.db.pendingCount(minSec);
       AppState.log(`[识别] 队列结束：本轮 ${done} 条，剩余 ${left}`);
       onProgress(done, left, '', '');
     }

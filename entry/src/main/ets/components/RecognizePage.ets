@@ -1,6 +1,6 @@
 import { AppState } from '../services/AppState';
 import { TranscriptionQueue } from '../services/TranscriptionQueue';
-import { RemoteCatalog, RemoteItem, SERVER_BASE } from '../services/RemoteCatalog';
+import { RemoteCatalog, RemoteItem, serverBase } from '../services/RemoteCatalog';
 import { common, Want } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { picker } from '@kit.CoreFileKit';
@@ -137,7 +137,7 @@ export struct RecognizePage {
         Column({ space: 12 }) {
           Text($r('app.string.online_models_card')).fontSize(17).fontWeight(FontWeight.Medium)
           this.menuRow($r('sys.symbol.magnifyingglass'), $r('app.string.check_models'),
-            this.getStrFmt($r('app.string.server_prefix'), SERVER_BASE), () => {
+            this.getStrFmt($r('app.string.server_prefix'), serverBase()), () => {
             this.checkRemote();
           })
           if (this.checked) {

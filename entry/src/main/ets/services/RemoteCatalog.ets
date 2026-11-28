@@ -3,8 +3,17 @@ import { request } from '@kit.BasicServicesKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 
-/** 服务器根地址：模型与示例压缩包都从这里检测/下载（部署好后按实际地址修改） */
-export const SERVER_BASE = 'https://app.hnyqwq.cn/DFAudioStudio';
+/** 默认服务器根地址：模型与示例压缩包都从这里检测/下载 */
+export const DEFAULT_SERVER_BASE = 'https://app.hnyqwq.cn/DFAudioStudio';
+
+/** 当前服务器根地址：可在设置面板自定义（持久化到 AppStorage 'serverBase'） */
+export function serverBase(): string {
+  const v = AppStorage.get<string>('serverBase');
+  if (v !== undefined && v.length > 0) {
+    return v;
+  }
+  return DEFAULT_SERVER_BASE;
+}
 
 export class RemoteItem {
   name: string = '';   // 显示名 / 文件名
@@ -94,7 +103,7 @@ export class RemoteCatalog {
     ];
     const out: RemoteItem[] = [];
     for (const name of defaults) {
-      const url = `${SERVER_BASE}/models/${name}`;
+      const url = `${serverBase()}/models/${name}`;
       if (await RemoteCatalog.reachable(url)) {
         const it = new RemoteItem();
         it.name = name;
@@ -112,7 +121,7 @@ export class RemoteCatalog {
     if (manifest !== null) return manifest;
 
     const out: RemoteItem[] = [];
-    const url = `${SERVER_BASE}/zips/samples.zip`;
+    const url = `${serverBase()}/zips/samples.zip`;
     if (await RemoteCatalog.reachable(url)) {
       const it = new RemoteItem();
       it.name = 'samples.zip';
@@ -136,7 +145,7 @@ export class RemoteCatalog {
     for (let i = 1; i <= 99; i++) {
       const pad = i.toString().padStart(3, '0');
       const name = `part${pad}.zip`;
-      const url = `${SERVER_BASE}/zips/${name}`;
+      const url = `${serverBase()}/zips/${name}`;
       if (!(await RemoteCatalog.reachable(url))) break;
       const it = new RemoteItem();
       it.name = name;
@@ -148,7 +157,7 @@ export class RemoteCatalog {
 
   /** 检测服务器上的识别结果文件（transcripts.json），可达返回带大小的 RemoteItem */
   static async checkTranscripts(): Promise<RemoteItem | null> {
-    const url = `${SERVER_BASE}/transcripts.json`;
+    const url = `${serverBase()}/transcripts.json`;
     try {
       const httpReq = http.createHttp();
       const res = await httpReq.request(url, {
@@ -174,7 +183,7 @@ export class RemoteCatalog {
   private static async tryManifest(kind: string): Promise<RemoteItem[] | null> {
     try {
       const httpReq = http.createHttp();
-      const res = await httpReq.request(`${SERVER_BASE}/manifest.json`, {
+      const res = await httpReq.request(`${serverBase()}/manifest.json`, {
         method: http.RequestMethod.GET,
         connectTimeout: 8000,
         readTimeout: 8000,
@@ -190,7 +199,7 @@ export class RemoteCatalog {
       for (const e of arr as Record<string, Object>[]) {
         const it = new RemoteItem();
         it.name = typeof e['name'] === 'string' ? e['name'] as string : '';
-        it.url = typeof e['url'] === 'string' ? e['url'] as string : `${SERVER_BASE}/${dir}/${e['file'] ?? ''}`;
+        it.url = typeof e['url'] === 'string' ? e['url'] as string : `${serverBase()}/${dir}/${e['file'] ?? ''}`;
         it.sizeMb = typeof e['sizeMb'] === 'number' ? e['sizeMb'] as number : 0;
         if (kind === 'models') {
           it.descRes = describeFor(it.name);

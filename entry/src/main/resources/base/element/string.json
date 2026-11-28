@@ -397,6 +397,46 @@
       "value": "确认清理"
     },
     {
+      "name": "settings_server",
+      "value": "服务器设置"
+    },
+    {
+      "name": "settings_server_hint",
+      "value": "填写服务器基础地址（如 https://example.com/DFAudioStudio），修改后返回概览页重新检测即可生效"
+    },
+    {
+      "name": "settings_server_reset",
+      "value": "恢复默认地址"
+    },
+    {
+      "name": "settings_recognition",
+      "value": "识别设置"
+    },
+    {
+      "name": "settings_recognition_hint",
+      "value": "识别语言与短音频跳过阈值，启动新一轮识别时生效"
+    },
+    {
+      "name": "lang_auto",
+      "value": "自动"
+    },
+    {
+      "name": "lang_zh",
+      "value": "中文"
+    },
+    {
+      "name": "lang_en",
+      "value": "英文"
+    },
+    {
+      "name": "lang_ja",
+      "value": "日文"
+    },
+    {
+      "name": "skip_threshold_label",
+      "value": "短音频跳过阈值（秒）"
+    },
+    {
       "name": "settings_title",
       "value": "设置"
     },
