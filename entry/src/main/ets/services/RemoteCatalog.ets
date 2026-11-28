@@ -42,6 +42,18 @@ export function describeFor(name: string): Resource {
   return best;
 }
 
+/** zip 分卷归属分类：voice / music / other（按文件名前缀推断） */
+export function zipCategory(name: string): string {
+  const lower = name.toLowerCase();
+  if (lower.startsWith('voice')) {
+    return 'voice';
+  }
+  if (lower.startsWith('music')) {
+    return 'music';
+  }
+  return 'other';
+}
+
 export class RemoteCatalog {
   /** HTTP 可用性检测：只有 2xx 才算可用（404/超时/无网都返回 null） */
   static async reachable(url: string): Promise<boolean> {

@@ -89,6 +89,38 @@
       "value": "示例压缩包"
     },
     {
+      "name": "sample_zips_desc",
+      "value": "从服务器检测示例包与分卷，选中后下载并导入"
+    },
+    {
+      "name": "group_voice",
+      "value": "语音"
+    },
+    {
+      "name": "group_music",
+      "value": "音乐"
+    },
+    {
+      "name": "group_other",
+      "value": "其他"
+    },
+    {
+      "name": "select_all",
+      "value": "全选"
+    },
+    {
+      "name": "deselect_all",
+      "value": "取消全选"
+    },
+    {
+      "name": "start_download_fmt",
+      "value": "开始下载 %1$d 项（%2$s）"
+    },
+    {
+      "name": "selected_fmt",
+      "value": "已选 %1$d 项  合计 %2$s"
+    },
+    {
       "name": "source_local",
       "value": "本地"
     },

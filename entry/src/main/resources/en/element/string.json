@@ -89,6 +89,38 @@
       "value": "Sample archives"
     },
     {
+      "name": "sample_zips_desc",
+      "value": "Detect sample archives and split parts on the server; select to download and import"
+    },
+    {
+      "name": "group_voice",
+      "value": "Voice"
+    },
+    {
+      "name": "group_music",
+      "value": "Music"
+    },
+    {
+      "name": "group_other",
+      "value": "Other"
+    },
+    {
+      "name": "select_all",
+      "value": "Select all"
+    },
+    {
+      "name": "deselect_all",
+      "value": "Deselect all"
+    },
+    {
+      "name": "start_download_fmt",
+      "value": "Download %1$d (%2$s)"
+    },
+    {
+      "name": "selected_fmt",
+      "value": "Selected %1$d, total %2$s"
+    },
+    {
       "name": "source_local",
       "value": "Local"
     },

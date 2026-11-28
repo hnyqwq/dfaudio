@@ -1,10 +1,16 @@
 import { AppState } from '../services/AppState';
 import { ZipImporter } from '../services/ZipImporter';
 import { Scanner } from '../core/services/Scanner';
-import { RemoteCatalog, RemoteItem, SERVER_BASE } from '../services/RemoteCatalog';
+import { RemoteCatalog, RemoteItem, zipCategory, SERVER_BASE } from '../services/RemoteCatalog';
 import { TranscriptImporter } from '../services/TranscriptImporter';
 import { TranscriptFile, TranscriptImportPlan } from '../core/services/TranscriptTransfer';
 import { common } from '@kit.AbilityKit';
+
+/** 分卷分组：按 voice / music / other 归类 */
+export class ZipGroupData {
+  cat: string = '';
+  items: RemoteItem[] = [];
+}
 
 @Component
 export struct OverviewPage {
@@ -18,13 +24,11 @@ export struct OverviewPage {
   @State remoteZips: RemoteItem[] = [];
   @State zipsChecked: boolean = false;
   @State zipStatus: string = '';
-  @State zipSource: string = 'server'; // 'local' | 'server'
   @State pendingParts: RemoteItem[] = [];
-  @State downloadPct: number = -1;
-  @State remoteParts: RemoteItem[] = [];
-  @State partsChecked: boolean = false;
   @State partsStatus: string = '';
   @State partsProgress: number = -1;
+  @State downloadPct: number = -1;
+  @State zipGroups: ZipGroupData[] = [];
 
   getStr(res: Resource): string {
     const ctx = AppStorage.get<common.UIAbilityContext>('context');
@@ -57,15 +61,109 @@ export struct OverviewPage {
     this.statsLine = AppState.lastStats;
   }
 
-  /** 检测服务器上的示例与分卷压缩包（合并为一个下拉清单） */
+  /** 检测服务器上的示例与分卷压缩包（按 voice / music / other 分组） */
   async checkServerZips(): Promise<void> {
     this.zipStatus = this.getStr($r('app.string.checking'));
     const samples = await RemoteCatalog.checkZips();
     const parts = await RemoteCatalog.checkZipParts();
-    this.remoteZips = samples.concat(parts);
+    const all = samples.concat(parts);
+    const groups: ZipGroupData[] = [];
+    const cats: string[] = ['voice', 'music', 'other'];
+    for (const cat of cats) {
+      const items: RemoteItem[] = [];
+      for (const z of all) {
+        if (zipCategory(z.name) === cat) {
+          items.push(z);
+        }
+      }
+      if (items.length > 0) {
+        const g = new ZipGroupData();
+        g.cat = cat;
+        g.items = items;
+        groups.push(g);
+      }
+    }
+    this.zipGroups = groups;
     this.zipsChecked = true;
     this.zipStatus = '';
     this.refresh();
+  }
+
+  /** 单个包是否已选 */
+  isSel(item: RemoteItem): boolean {
+    return this.pendingParts.some(p => p.url === item.url);
+  }
+
+  /** 切换单个包的选中状态 */
+  toggleItem(item: RemoteItem): void {
+    if (this.isSel(item)) {
+      this.pendingParts = this.pendingParts.filter(p => p.url !== item.url);
+    } else {
+      this.pendingParts = this.pendingParts.concat(item);
+    }
+  }
+
+  /** 分组内是否全部已选 */
+  groupAllSelected(g: ZipGroupData): boolean {
+    for (const z of g.items) {
+      if (!this.isSel(z)) {
+        return false;
+      }
+    }
+    return g.items.length > 0;
+  }
+
+  /** 一键全选/取消该分类下的所有分卷 */
+  toggleGroup(g: ZipGroupData): void {
+    if (this.groupAllSelected(g)) {
+      const urls = new Set<string>();
+      for (const z of g.items) {
+        urls.add(z.url);
+      }
+      this.pendingParts = this.pendingParts.filter(p => !urls.has(p.url));
+    } else {
+      for (const z of g.items) {
+        if (!this.isSel(z)) {
+          this.pendingParts = this.pendingParts.concat(z);
+        }
+      }
+    }
+  }
+
+  /** 分组总大小（MB） */
+  groupSize(g: ZipGroupData): number {
+    let sum = 0;
+    for (const z of g.items) {
+      sum += z.sizeMb;
+    }
+    return sum;
+  }
+
+  /** 已选分卷的总大小（MB） */
+  pendingSizeMb(): number {
+    let sum = 0;
+    for (const z of this.pendingParts) {
+      sum += z.sizeMb;
+    }
+    return sum;
+  }
+
+  /** 大小显示：>=1GB 用 GB，否则 MB */
+  fmtSize(sizeMb: number): string {
+    if (sizeMb >= 1024) {
+      return `${(sizeMb / 1024).toFixed(1)}GB`;
+    }
+    return `${Math.round(sizeMb)}MB`;
+  }
+
+  catLabel(cat: string): Resource {
+    if (cat === 'voice') {
+      return $r('app.string.group_voice');
+    }
+    if (cat === 'music') {
+      return $r('app.string.group_music');
+    }
+    return $r('app.string.group_other');
   }
 
   getZipOptions(): SelectOption[] {
@@ -74,15 +172,6 @@ export struct OverviewPage {
       const o: SelectOption = { value: z.name };
       opts.push(o);
     }
-    return opts;
-  }
-
-  getSourceOptions(): SelectOption[] {
-    const opts: SelectOption[] = [];
-    const local: SelectOption = { value: this.getStr($r('app.string.source_local')) };
-    const server: SelectOption = { value: this.getStr($r('app.string.source_server')) };
-    opts.push(local);
-    opts.push(server);
     return opts;
   }
 
@@ -116,7 +205,7 @@ export struct OverviewPage {
               }
             });
         } catch (e) {
-          AppState.log(`[分卷] 下载失败，跳过: ${item.name}`);
+          AppState.log(`[parts] download failed, skip: ${item.name}`);
           continue;
         }
         await ZipImporter.scanZipPath(ctx, zipPath, scanner);
@@ -129,76 +218,6 @@ export struct OverviewPage {
     } finally {
       this.partsProgress = -1;
       this.downloadPct = -1;
-      this.scanning = false;
-    }
-  }
-
-  /** 下载示例压缩包到沙箱并直接走 zip 导入（扫描/配对/分类） */
-  async downloadZip(item: RemoteItem): Promise<void> {
-    const ctx = AppStorage.get<common.UIAbilityContext>('context');
-    if (ctx === undefined) return;
-    this.scanning = true;
-    this.zipStatus = this.getStrFmt($r('app.string.download_status'), 0);
-    this.downloadPct = 0;
-    try {
-      const dest = await RemoteCatalog.download(ctx, item.url, `${ctx.filesDir}/zips`, item.name,
-        (received: number, total: number) => {
-          if (total > 0) {
-            this.downloadPct = Math.floor(received * 100 / total);
-            this.zipStatus = this.getStrFmt($r('app.string.download_status'), this.downloadPct);
-          }
-        });
-      AppState.log(`[zip] ${dest}`);
-      const presetId = AppStorage.get<string>('presetId') ?? 'df';
-      const scanner = new Scanner(AppState.db, presetId);
-      await ZipImporter.importOne(ctx, dest, scanner);
-      this.zipStatus = '';
-      await this.refresh();
-    } catch (e) {
-      this.zipStatus = this.getStr($r('app.string.download_failed'));
-      AppState.log(`[zip] ${String(e)}`);
-    } finally {
-      this.downloadPct = -1;
-      this.scanning = false;
-    }
-  }
-
-  /** 检测服务器上的分卷压缩包：可用才显示，否则「暂无可用示例压缩包」 */
-  async checkRemoteParts(): Promise<void> {
-    this.partsStatus = this.getStr($r('app.string.checking'));
-    this.remoteParts = await RemoteCatalog.checkZipParts();
-    this.partsChecked = true;
-    this.partsStatus = '';
-    this.refresh();
-  }
-
-  /** 一键：顺序下载全部分卷并逐卷扫描入库（跨卷按 FileName+Size 自动去重） */
-  async downloadAllParts(): Promise<void> {
-    const ctx = AppStorage.get<common.UIAbilityContext>('context');
-    if (ctx === undefined) return;
-    this.scanning = true;
-    try {
-      const presetId = AppStorage.get<string>('presetId') ?? 'df';
-      const stats = await ZipImporter.importParts(ctx, this.remoteParts, presetId,
-        (partIndex: number, total: number, phase: string) => {
-          this.partsStatus = this.getStrFmt($r('app.string.part_status'), partIndex, total, phase);
-        },
-        (received: number, total: number) => {
-          if (total > 0) {
-            this.partsProgress = Math.floor(received * 100 / total);
-            this.downloadPct = this.partsProgress;
-            this.partsStatus = this.getStrFmt($r('app.string.download_status'), this.partsProgress);
-          }
-        });
-      this.partsStatus = stats !== null
-        ? this.getStr($r('app.string.parts_done'))
-        : this.getStr($r('app.string.parts_none'));
-      await this.refresh();
-    } catch (e) {
-      this.partsStatus = this.getStr($r('app.string.parts_failed'));
-      AppState.log(`[parts] ${String(e)}`);
-    } finally {
-      this.partsProgress = -1;
       this.scanning = false;
     }
   }
@@ -308,77 +327,86 @@ export struct OverviewPage {
         .borderRadius(16)
         .backgroundColor('#F5F5F7')
 
-        // 示例压缩包卡：来源（本地/服务器）→ 选择下拉 → 下载导入
+        // 示例压缩包卡：检测服务器 → 分类分组（全选/单选）→ 开始下载
         Column({ space: 12 }) {
           Text($r('app.string.sample_zips_title')).fontSize(17).fontWeight(FontWeight.Medium)
-          Select(this.getSourceOptions())
-            .selected(this.zipSource === 'local' ? 0 : 1)
-            .value(this.zipSource === 'local'
-              ? this.getStr($r('app.string.source_local'))
-              : this.getStr($r('app.string.source_server')))
-            .onSelect((index: number) => {
-              this.zipSource = index === 0 ? 'local' : 'server';
-              this.zipsChecked = false;
-            })
+          this.menuRow($r('sys.symbol.magnifyingglass'), $r('app.string.check_zips'),
+            $r('app.string.sample_zips_desc'), () => {
+            this.checkServerZips();
+          })
+          if (this.zipsChecked) {
+            if (this.zipGroups.length === 0) {
+              Text($r('app.string.no_sample_zips')).fontSize(13).fontColor('#B00020')
+            } else {
+              ForEach(this.zipGroups, (g: ZipGroupData) => {
+                Column({ space: 8 }) {
+                  Row({ space: 8 }) {
+                    Text(this.catLabel(g.cat)).fontSize(15).fontWeight(FontWeight.Medium)
+                    Text(`${g.items.length}`).fontSize(13).fontColor('#6E6E73')
+                    Blank()
+                    Text(this.fmtSize(this.groupSize(g))).fontSize(13).fontColor('#6E6E73')
+                    Button(this.groupAllSelected(g) ? $r('app.string.deselect_all') : $r('app.string.select_all'))
+                      .fontSize(12)
+                      .height(28)
+                      .padding({ left: 10, right: 10 })
+                      .enabled(!this.scanning)
+                      .onClick(() => {
+                        this.toggleGroup(g);
+                      })
+                  }
+                  .width('100%')
 
-          if (this.zipSource === 'local') {
-            Button($r('app.string.pick_zip_btn'))
+                  ForEach(g.items, (z: RemoteItem) => {
+                    Row({ space: 10 }) {
+                      Column() {
+                        SymbolGlyph($r('sys.symbol.checkmark'))
+                          .fontSize(12)
+                          .fontColor([this.isSel(z) ? '#FFFFFF' : Color.Transparent])
+                      }
+                      .width(20)
+                      .height(20)
+                      .borderRadius(10)
+                      .justifyContent(FlexAlign.Center)
+                      .backgroundColor(this.isSel(z) ? '#0071E3' : Color.Transparent)
+                      .border({
+                        width: 1,
+                        color: this.isSel(z) ? '#0071E3' : '#C7C7CC'
+                      })
+                      Text(z.name).fontSize(14).layoutWeight(1)
+                      Text(this.fmtSize(z.sizeMb)).fontSize(12).fontColor('#6E6E73')
+                    }
+                    .width('100%')
+                    .onClick(() => {
+                      this.toggleItem(z);
+                    })
+                  }, (z: RemoteItem) => z.url)
+                }
+                .width('100%')
+                .padding(12)
+                .borderRadius(12)
+                .backgroundColor('#FFFFFF')
+              }, (g: ZipGroupData) => g.cat)
+            }
+          }
+          if (this.pendingParts.length > 0) {
+            Text(this.getStrFmt($r('app.string.selected_fmt'), this.pendingParts.length,
+              this.fmtSize(this.pendingSizeMb())))
+              .fontSize(13).fontColor('#0071E3')
+            Button(this.scanning
+              ? this.getStr($r('app.string.parts_processing'))
+              : this.getStrFmt($r('app.string.start_download_fmt'), this.pendingParts.length,
+                this.fmtSize(this.pendingSizeMb())))
               .width('100%')
               .enabled(!this.scanning)
-              .onClick(async () => {
-                this.scanning = true;
-                try {
-                  const ctx = AppStorage.get<common.UIAbilityContext>('context');
-                  if (ctx !== undefined) {
-                    await ZipImporter.pickAndImport(ctx);
-                    await this.refresh();
-                  }
-                } finally {
-                  this.scanning = false;
-                }
-              })
-          } else {
-            Button(this.zipsChecked ? $r('app.string.recheck') : $r('app.string.check_zips'))
               .onClick(() => {
-                this.checkServerZips();
+                this.downloadPending();
               })
-            if (this.zipsChecked) {
-              if (this.remoteZips.length === 0) {
-                Text($r('app.string.no_sample_zips')).fontSize(13).fontColor('#B00020')
-              } else {
-                Select(this.getZipOptions())
-                  .value(this.getStr($r('app.string.select_part')))
-                  .onSelect((index: number) => {
-                    this.addPending(this.remoteZips[index]);
-                  })
-              }
-            }
-            if (this.pendingParts.length > 0) {
-              ForEach(this.pendingParts, (z: RemoteItem) => {
-                Row({ space: 12 }) {
-                  Text(z.name).fontSize(14).layoutWeight(1)
-                  Button($r('app.string.cancel')).enabled(!this.scanning)
-                    .onClick(() => {
-                      this.pendingParts = this.pendingParts.filter(p => p.url !== z.url);
-                    })
-                }
-                .width('100%')
-              }, (z: RemoteItem) => z.url)
-              Button(this.scanning
-                ? this.getStr($r('app.string.parts_processing'))
-                : `${this.getStr($r('app.string.download_all_parts'))}（${this.pendingParts.length}）`)
-                .width('100%')
-                .enabled(!this.scanning)
-                .onClick(() => {
-                  this.downloadPending();
-                })
-            }
-            if (this.partsProgress >= 0) {
-              Progress({ value: this.downloadPct, total: 100, type: ProgressType.Capsule }).width('100%')
-            }
-            if (this.partsStatus.length > 0) {
-              Text(this.partsStatus).fontSize(13).fontColor('#0071E3')
-            }
+          }
+          if (this.partsProgress >= 0) {
+            Progress({ value: this.downloadPct, total: 100, type: ProgressType.Capsule }).width('100%')
+          }
+          if (this.partsStatus.length > 0) {
+            Text(this.partsStatus).fontSize(13).fontColor('#0071E3')
           }
         }
         .alignItems(HorizontalAlign.Start)

@@ -128,7 +128,7 @@ struct Index {
         menu: {
           value: [{
             content: {
-              icon: $r('sys.symbol.gearshape'),
+              icon: new SymbolGlyphModifier($r('sys.symbol.gearshape')).fontSize(24).fontColor([$r('app.color.title_text')]),
               action: (): void => {
                 this.showSettings = true;
               }
