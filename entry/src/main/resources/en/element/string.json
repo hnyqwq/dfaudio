@@ -121,6 +121,14 @@
       "value": "Selected %1$d, total %2$s"
     },
     {
+      "name": "download_bg_hint",
+      "value": "Parts download in the background and continue even if you leave the app; reopen the app to finish importing"
+    },
+    {
+      "name": "downloaded",
+      "value": "Downloaded"
+    },
+    {
       "name": "group_transcripts",
       "value": "Transcripts"
     },

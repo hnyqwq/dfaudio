@@ -86,11 +86,11 @@
     },
     {
       "name": "sample_zips_title",
-      "value": "示例压缩包"
+      "value": "压缩包"
     },
     {
       "name": "sample_zips_desc",
-      "value": "从服务器检测预置识别结果、示例包与分卷"
+      "value": "从服务器检测识别结果与分卷"
     },
     {
       "name": "group_voice",
@@ -121,6 +121,14 @@
       "value": "已选 %1$d 项  合计 %2$s"
     },
     {
+      "name": "download_bg_hint",
+      "value": "分卷支持后台下载，退出应用也能继续；完成后打开应用完成导入即可"
+    },
+    {
+      "name": "downloaded",
+      "value": "已下载"
+    },
+    {
       "name": "group_transcripts",
       "value": "识别结果"
     },
@@ -146,7 +154,7 @@
     },
     {
       "name": "check_zips",
-      "value": "检测服务器示例压缩包"
+      "value": "检测服务器压缩包"
     },
     {
       "name": "recheck",
@@ -154,7 +162,7 @@
     },
     {
       "name": "no_sample_zips",
-      "value": "暂无可用示例压缩包"
+      "value": "暂无可用压缩包"
     },
     {
       "name": "download_import",
@@ -182,7 +190,7 @@
     },
     {
       "name": "no_parts",
-      "value": "暂无可用示例压缩包"
+      "value": "暂无可用压缩包"
     },
     {
       "name": "parts_found",

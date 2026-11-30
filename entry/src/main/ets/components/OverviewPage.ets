@@ -5,6 +5,7 @@ import { RemoteCatalog, RemoteItem, zipCategory } from '../services/RemoteCatalo
 import { TranscriptImporter } from '../services/TranscriptImporter';
 import { TranscriptFile, TranscriptImportPlan } from '../core/services/TranscriptTransfer';
 import { common } from '@kit.AbilityKit';
+import { fileIo as fs } from '@kit.CoreFileKit';
 
 /** 分卷分组：按 voice / music / other 归类 */
 export class ZipGroupData {
@@ -29,6 +30,28 @@ export struct OverviewPage {
   @State partsProgress: number = -1;
   @State downloadPct: number = -1;
   @State zipGroups: ZipGroupData[] = [];
+  @State downloadedNames: string[] = [];
+
+  /** 刷新已下载分卷名单（files/zips 下已有文件） */
+  refreshDownloaded(): void {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx === undefined) return;
+    try {
+      const names: string[] = [];
+      const items: string[] = fs.listFileSync(`${ctx.filesDir}/zips`);
+      for (const n of items) {
+        names.push(n);
+      }
+      this.downloadedNames = names;
+    } catch (e) {
+      this.downloadedNames = [];
+    }
+  }
+
+  /** 单个包是否已下载落盘 */
+  isDownloaded(item: RemoteItem): boolean {
+    return this.downloadedNames.includes(item.name);
+  }
 
   getStr(res: Resource): string {
     const ctx = AppStorage.get<common.UIAbilityContext>('context');
@@ -94,6 +117,7 @@ export struct OverviewPage {
     this.zipGroups = groups;
     this.zipsChecked = true;
     this.zipStatus = '';
+    this.refreshDownloaded();
     this.refresh();
   }
 
@@ -257,6 +281,7 @@ export struct OverviewPage {
         await ZipImporter.scanZipPath(ctx, zipPath, scanner);
       }
       this.partsStatus = this.getStr($r('app.string.parts_done'));
+      this.refreshDownloaded();
       await this.refresh();
       if (transcriptFile !== null && transcriptPlan !== null) {
         // 预演成功即直接写库（不再弹确认），写完刷新，分区里立即可见
@@ -441,6 +466,11 @@ export struct OverviewPage {
                         .width(20)
                         .height(20)
                       Text(z.name).fontSize(14).layoutWeight(1)
+                      if (this.isDownloaded(z)) {
+                        Text(this.getStr($r('app.string.downloaded')))
+                          .fontSize(12)
+                          .fontColor($r('app.color.accent_blue'))
+                      }
                       Text(this.fmtSizeFor(g.cat, z.sizeMb)).fontSize(12).fontColor($r('app.color.text_secondary'))
                     }
                     .width('100%')
@@ -460,6 +490,8 @@ export struct OverviewPage {
             Text(this.getStrFmt($r('app.string.selected_fmt'), this.pendingParts.length,
               this.fmtSize(this.pendingSizeMb())))
               .fontSize(13).fontColor($r('app.color.accent_blue'))
+            Text(this.getStr($r('app.string.download_bg_hint')))
+              .fontSize(12).fontColor($r('app.color.text_secondary'))
             Button(this.scanning
               ? this.getStr($r('app.string.parts_processing'))
               : this.getStrFmt($r('app.string.start_download_fmt'), this.pendingParts.length,
