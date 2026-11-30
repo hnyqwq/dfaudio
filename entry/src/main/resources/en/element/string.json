@@ -122,7 +122,7 @@
     },
     {
       "name": "download_bg_hint",
-      "value": "Parts download in the background and continue even if you leave the app; reopen the app to finish importing"
+      "value": "Parts download in the background and continue even if you leave the app — check progress in the notification panel; reopen the app to finish importing"
     },
     {
       "name": "downloaded",
