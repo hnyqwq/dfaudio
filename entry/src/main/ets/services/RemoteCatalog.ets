@@ -239,11 +239,23 @@ export class RemoteCatalog {
     }
     const dest = `${destDir}/${name}`;
 
-    const task = await request.downloadFile(context, {
-      url: url,
-      filePath: dest,
-      background: true,
-    });
+    let task: request.DownloadTask;
+    try {
+      task = await request.downloadFile(context, {
+        url: url,
+        filePath: dest,
+        background: true,
+        overwrite: true,   // 覆盖上次的残留文件，否则报 File exists
+      });
+    } catch (e) {
+      // 部分设备/场景不支持后台下载（Capability not support），退回前台会话下载
+      task = await request.downloadFile(context, {
+        url: url,
+        filePath: dest,
+        background: false,
+        overwrite: true,
+      });
+    }
     task.on('progress', (received: number, total: number) => {
       if (onProgress !== null) onProgress(received, total);
     });
