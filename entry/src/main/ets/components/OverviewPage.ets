@@ -223,17 +223,22 @@ export struct OverviewPage {
         i++;
         this.partsStatus = this.getStrFmt($r('app.string.part_status'), i, this.pendingParts.length, item.name);
         if (item.name === 'transcripts.json') {
-          // 识别结果：下载后解析预演，循环结束后弹确认写库
-          const path = await RemoteCatalog.download(ctx, item.url, `${ctx.cacheDir}`, 'transcripts-server.json',
-            (received: number, total: number) => {
-              if (total > 0) {
-                this.downloadPct = Math.floor(received * 100 / total);
-              }
-            });
-          const picked = await TranscriptImporter.planFromPath(ctx, path);
-          if (picked !== null) {
-            transcriptFile = picked[0];
-            transcriptPlan = picked[1];
+          // 识别结果：小文件直接 HTTP 拉取（不走下载代理），解析预演后弹确认写库
+          let path = '';
+          try {
+            path = await RemoteCatalog.fetchToFile(item.url, `${ctx.cacheDir}/transcripts-server.json`);
+          } catch (e) {
+            AppState.log(`[transcripts] 下载失败: ${String(e)}`);
+            continue;
+          }
+          try {
+            const picked = await TranscriptImporter.planFromPath(ctx, path);
+            if (picked !== null) {
+              transcriptFile = picked[0];
+              transcriptPlan = picked[1];
+            }
+          } catch (e) {
+            AppState.log(`[transcripts] 解析预演失败: ${String(e)}`);
           }
           continue;
         }
@@ -254,7 +259,17 @@ export struct OverviewPage {
       this.partsStatus = this.getStr($r('app.string.parts_done'));
       await this.refresh();
       if (transcriptFile !== null && transcriptPlan !== null) {
-        this.confirmImport(ctx, transcriptFile, transcriptPlan);
+        // 预演成功即直接写库（不再弹确认），写完刷新，分区里立即可见
+        if (transcriptPlan.willChange > 0 || transcriptPlan.matched > 0) {
+          AppState.log(`[导入] 预演：${transcriptPlan.describe()}，直接写库`);
+          const outcome = await TranscriptImporter.apply(ctx, transcriptFile);
+          if (outcome !== null) {
+            AppState.log(`[导入] 写库完成：${outcome.describe()}`);
+          }
+        } else {
+          AppState.log(`[导入] 预演：${transcriptPlan.describe()}，无命中，跳过写库`);
+        }
+        await this.refresh();
       }
     } catch (e) {
       this.partsStatus = this.getStr($r('app.string.parts_failed'));
@@ -480,7 +495,7 @@ export struct OverviewPage {
               .padding(12)
           }
           .width('100%')
-          .height(180)
+          .height(320)
           .align(Alignment.Bottom)
           .scrollBar(BarState.Auto)
           .backgroundColor($r('app.color.card_background'))

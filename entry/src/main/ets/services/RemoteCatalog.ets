@@ -226,6 +226,31 @@ export class RemoteCatalog {
     }
   }
 
+  /** 小文件（如识别结果 JSON）直接 HTTP 拉取并落盘，不依赖设备下载代理（避免 Capability not support / File exists） */
+  static async fetchToFile(url: string, destPath: string): Promise<string> {
+    const httpReq = http.createHttp();
+    try {
+      const res = await httpReq.request(url, {
+        method: http.RequestMethod.GET,
+        connectTimeout: 8000,
+        readTimeout: 60000,
+      });
+      if (res.responseCode !== 200) {
+        throw new Error(`HTTP ${res.responseCode}`);
+      }
+      const data = typeof res.result === 'string' ? res.result : '';
+      if (data.length === 0) {
+        throw new Error('empty response');
+      }
+      const file = fs.openSync(destPath, fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC);
+      fs.writeSync(file.fd, data);
+      fs.closeSync(file.fd);
+      return destPath;
+    } finally {
+      httpReq.destroy();
+    }
+  }
+
   /** 下载到沙箱目标目录，返回落盘路径 */
   static async download(context: common.UIAbilityContext, url: string,
                         destDir: string, name: string,
@@ -238,6 +263,14 @@ export class RemoteCatalog {
       // 目录已存在
     }
     const dest = `${destDir}/${name}`;
+    // 本 SDK 的 DownloadConfig 不支持 overwrite，先删掉上次中断的残留文件，否则报 File exists
+    try {
+      if (fs.accessSync(dest)) {
+        fs.unlinkSync(dest);
+      }
+    } catch (e) {
+      // 文件不存在，直接下载
+    }
 
     let task: request.DownloadTask;
     try {
@@ -245,7 +278,6 @@ export class RemoteCatalog {
         url: url,
         filePath: dest,
         background: true,
-        overwrite: true,   // 覆盖上次的残留文件，否则报 File exists
       });
     } catch (e) {
       // 部分设备/场景不支持后台下载（Capability not support），退回前台会话下载
@@ -253,7 +285,6 @@ export class RemoteCatalog {
         url: url,
         filePath: dest,
         background: false,
-        overwrite: true,
       });
     }
     task.on('progress', (received: number, total: number) => {

@@ -251,7 +251,7 @@ export struct RecognizePage {
               .padding(12)
           }
           .width('100%')
-          .height(180)
+          .height(320)
           .align(Alignment.Bottom)
           .scrollBar(BarState.Auto)
           .backgroundColor($r('app.color.card_background'))
@@ -277,9 +277,17 @@ export struct RecognizePage {
           })
 
           Row() {
-            Text('蜀ICP备2025142744号-15A')
+            Text('yylx.hnyqwq.dfaudio')
               .fontSize(11)
               .fontColor($r('app.color.text_secondary'))
+          }
+          .width('100%')
+          .justifyContent(FlexAlign.Center)
+
+          Row() {
+            Text('蜀ICP备2025142744号-15A')
+              .fontSize(11)
+              .fontColor($r('app.color.accent_blue'))
           }
           .width('100%')
           .justifyContent(FlexAlign.Center)

@@ -319,13 +319,20 @@ export interface BrowseFilter {
  */
 export class ImportSession {
   private db: relationalStore.RdbStore;
+  private txId: number = -1;
 
   constructor(db: relationalStore.RdbStore) {
     this.db = db;
   }
 
   async open(): Promise<void> {
-    await this.db.executeSql('BEGIN');
+    // executeSql('BEGIN') 在部分设备上抛 801（Capability not support）。
+    // 事务尽力而为：不支持时降级为无事务模式（预演只读无副作用；apply 退化为逐条自动提交）。
+    try {
+      this.txId = await this.db.beginTrans();
+    } catch (e) {
+      this.txId = -1;
+    }
   }
 
   /** 返回 [id, text] 命中列表（三级配对规则） */
@@ -366,11 +373,15 @@ export class ImportSession {
   }
 
   async commit(): Promise<void> {
-    await this.db.executeSql('COMMIT');
+    await this.db.commit(this.txId);
+    this.txId = -1;
   }
 
   async rollback(): Promise<void> {
-    await this.db.executeSql('ROLLBACK');
+    if (this.txId >= 0) {
+      await this.db.rollback(this.txId);
+      this.txId = -1;
+    }
   }
 
   async close(): Promise<void> {
