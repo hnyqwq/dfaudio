@@ -34,6 +34,8 @@ export struct BrowsePage {
   @State loading: boolean = false;
   @State playingKey: string = '';
   @State selCategory: number = -1;
+  @State subCategory: string = '';
+  @State subCats: string[] = [];
   @State sortBy: string = 'name';
   @State sortDesc: boolean = false;
   @State sortIndex: number = 0;
@@ -41,21 +43,31 @@ export struct BrowsePage {
   @StorageProp('playPos') playPos: number = 0;
   @StorageProp('playDur') playDur: number = 0;
   @StorageProp('playPaused') playPaused: boolean = false;
+  @StorageProp('playLoopMode') playLoopMode: number = 0;
   @StorageProp('dbReadyTick') @Watch('onDbReady') dbReadyTick: number = 0;
   @StorageProp('indexUpdatedTick') @Watch('onIndexUpdated') indexUpdatedTick: number = 0;
 
   aboutToAppear(): void {
+    this.refreshSubCats();
     this.load();
   }
 
   /** 数据库就绪（补扫完成）后自动刷新列表 */
   onDbReady(): void {
+    this.refreshSubCats();
     this.load();
   }
 
   /** 扫描/下载入库完成后自动刷新列表 */
   onIndexUpdated(): void {
+    this.refreshSubCats();
     this.load();
+  }
+
+  /** 大类切换后刷新子分类候选 */
+  async refreshSubCats(): Promise<void> {
+    if (!AppState.ready) return;
+    this.subCats = await AppState.db.querySubCategories(this.selCategory >= 0 ? this.selCategory : null);
   }
 
   /** 时长格式化：m:ss */
@@ -78,7 +90,9 @@ export struct BrowsePage {
     try {
       const filter: BrowseFilter = {
         category: this.selCategory >= 0 ? this.selCategory : null,
-        tag: null, search: this.search, onlyDone: false,
+        tag: null,
+        subCategory: this.subCategory.length > 0 ? this.subCategory : null,
+        search: this.search, onlyDone: false,
         sortBy: this.sortBy, desc: this.sortDesc
       };
       this.items = await AppState.db.query(filter, 200, 0);
@@ -108,6 +122,7 @@ export struct BrowsePage {
           { value: '大小' } as SelectOption,
           { value: '时长' } as SelectOption])
           .selected(this.sortIndex)
+          .value(this.sortIndex === 0 ? '名称' : (this.sortIndex === 1 ? '大小' : '时长'))
           .width(100)
           .onSelect((index: number) => {
             if (this.sortIndex === index) return;
@@ -140,6 +155,8 @@ export struct BrowsePage {
                 .onClick(() => {
                   if (this.selCategory === opt.value) return;
                   this.selCategory = opt.value;
+                  this.subCategory = '';
+                  this.refreshSubCats();
                   this.load();
                 })
             }, (opt: CatOption) => opt.label)
@@ -151,12 +168,67 @@ export struct BrowsePage {
       }
       .width('100%')
 
-      // 正在播放条（固定）：播放/暂停 + 标题 + 进度条
+      // 子分类 chips（选中大类后显示，二级筛选）
+      if (this.subCats.length > 0) {
+        Scroll() {
+          Row({ space: 8 }) {
+            Text('全部')
+              .fontSize(12)
+              .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+              .borderRadius(12)
+              .border({ width: 1, color: $r('app.color.divider') })
+              .backgroundColor(this.subCategory.length === 0 ? $r('app.color.icon_bg') : $r('app.color.page_background'))
+              .fontColor(this.subCategory.length === 0 ? $r('app.color.accent_blue') : $r('app.color.text_secondary'))
+              .onClick(() => {
+                if (this.subCategory.length === 0) return;
+                this.subCategory = '';
+                this.load();
+              })
+            ForEach(this.subCats, (sub: string) => {
+              Text(sub)
+                .fontSize(12)
+                .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+                .borderRadius(12)
+                .border({ width: 1, color: $r('app.color.divider') })
+                .backgroundColor(this.subCategory === sub ? $r('app.color.icon_bg') : $r('app.color.page_background'))
+                .fontColor(this.subCategory === sub ? $r('app.color.accent_blue') : $r('app.color.text_secondary'))
+                .onClick(() => {
+                  if (this.subCategory === sub) return;
+                  this.subCategory = sub;
+                  this.load();
+                })
+            }, (sub: string) => sub)
+          }
+        }
+        .scrollable(ScrollDirection.Horizontal)
+        .scrollBar(BarState.Off)
+        .width('100%')
+      }
+
+      // 正在播放条（固定）：循环 + 播放/暂停 + 标题 + 进度条
       if (this.nowPlayingTitle.length > 0) {
         Row({ space: 8 }) {
-          Button(this.playPaused ? '播放' : '暂停')
-            .fontSize(12)
-            .padding({ left: 10, right: 10 })
+          Button() {
+            SymbolGlyph(this.playLoopMode === 1 ? $r('sys.symbol.repeat_1') : $r('sys.symbol.repeat'))
+              .fontSize(14)
+              .fontColor([this.playLoopMode === 0 ? $r('app.color.text_secondary') : $r('app.color.accent_blue')])
+          }
+            .type(ButtonType.Circle)
+            .width(28)
+            .height(28)
+            .backgroundColor($r('app.color.icon_bg'))
+            .onClick(() => {
+              PlayService.setLoopMode((this.playLoopMode + 1) % 3);
+            })
+          Button() {
+            SymbolGlyph(this.playPaused ? $r('sys.symbol.play_fill') : $r('sys.symbol.pause_fill'))
+              .fontSize(14)
+              .fontColor([$r('app.color.text_on_accent')])
+          }
+            .type(ButtonType.Circle)
+            .width(28)
+            .height(28)
+            .backgroundColor($r('app.color.accent_blue'))
             .onClick(() => {
               if (this.playPaused) {
                 PlayService.resume();
@@ -165,26 +237,32 @@ export struct BrowsePage {
               }
             })
           Column({ space: 2 }) {
-            Text(this.nowPlayingTitle).fontSize(12).maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            Text(this.nowPlayingTitle)
+              .fontSize(12)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.MARQUEE })
               .width('100%')
-            Slider({
-              value: Math.min(this.playPos, this.playDur > 0 ? this.playDur : 1),
-              min: 0,
-              max: this.playDur > 0 ? this.playDur : 1
-            })
-              .width('100%')
-              .onChange((value: number, mode: SliderChangeMode) => {
-                if (mode === SliderChangeMode.End) {
-                  PlayService.seek(value);
-                }
+            Row({ space: 8 }) {
+              Slider({
+                value: Math.min(this.playPos, this.playDur > 0 ? this.playDur : 1),
+                min: 0,
+                max: this.playDur > 0 ? this.playDur : 1
               })
+                .layoutWeight(1)
+                .onChange((value: number, mode: SliderChangeMode) => {
+                  if (mode === SliderChangeMode.End) {
+                    PlayService.seek(value);
+                  }
+                })
+              Text(this.playDur > 0 ? `${this.fmtDuration(this.playPos / 1000)}/${this.fmtDuration(this.playDur / 1000)}` : '')
+                .fontSize(11)
+                .fontColor($r('app.color.text_secondary'))
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
           }
           .alignItems(HorizontalAlign.Start)
           .layoutWeight(1)
-          Text(this.playDur > 0 ? `${this.fmtDuration(this.playPos / 1000)}/${this.fmtDuration(this.playDur / 1000)}` : '')
-            .fontSize(11)
-            .fontColor($r('app.color.text_secondary'))
         }
         .width('100%')
         .padding(10)
@@ -228,6 +306,7 @@ export struct BrowsePage {
             .onClick(async () => {
               const ctx = AppStorage.get<common.UIAbilityContext>('context');
               if (ctx === undefined) return;
+              PlayService.setQueue(this.items, it);
               await PlayService.play(it, ctx);
               this.playingKey = `${it.root}|${it.relPath}`;
             })

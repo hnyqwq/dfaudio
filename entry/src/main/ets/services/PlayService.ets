@@ -1,6 +1,7 @@
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { media } from '@kit.MediaKit';
 import { avSession as AVSessionManager } from '@kit.AVSessionKit';
+import { image } from '@kit.ImageKit';
 import { common } from '@kit.AbilityKit';
 import { AudioItem } from '../core/model/AudioItem';
 import { AppState } from './AppState';
@@ -14,6 +15,11 @@ export class PlayService {
   private static paused: boolean = false;
   private static session: AVSessionManager.AVSession | null = null;
   private static openFd: number = -1;
+  /** 循环模式：0 不循环 / 1 单曲循环 / 2 列表循环 */
+  private static loopMode: number = 0;
+  private static queue: AudioItem[] = [];
+  private static queueIndex: number = -1;
+  private static lastContext: common.UIAbilityContext | null = null;
 
   /** 播放一条（重复单击同一条则忽略；换条则切源） */
   static async play(item: AudioItem, context: common.UIAbilityContext): Promise<void> {
@@ -21,6 +27,8 @@ export class PlayService {
     if (PlayService.currentKey === key && PlayService.player !== null) {
       return;
     }
+    PlayService.lastContext = context;
+    PlayService.queueIndex = PlayService.indexOfKey(key);
     const localPath = await PlayService.materialize(item, context);
     if (localPath === null) {
       AppState.log(`[播放] 找不到文件: ${item.relPath}`);
@@ -40,6 +48,10 @@ export class PlayService {
       if (state === 'completed') {
         PlayService.currentKey = '';
         PlayService.reportState(AVSessionManager.PlaybackState.PLAYBACK_STATE_STOP);
+        if (PlayService.loopMode === 2) {
+          // 列表循环：播完自动切下一首（到末尾回到第一首）
+          PlayService.playNext();
+        }
       }
     });
     // 进度：timeUpdate 回调当前毫秒，供页面进度条与播控中心时长显示
@@ -79,8 +91,10 @@ export class PlayService {
       PlayService.currentKey = '';
       return;
     }
+    // 新播放器沿用当前循环设置
+    avPlayer.loop = PlayService.loopMode === 1;
 
-    // 上报到播控中心：标题/来源 + 时长 + 播放状态
+    // 上报到播控中心：标题/来源 + 时长 + 封面（应用图标） + 播放状态
     await PlayService.ensureSession(context);
     if (PlayService.session !== null) {
       const meta: AVSessionManager.AVMetadata = {
@@ -89,11 +103,26 @@ export class PlayService {
         artist: item.root,
         duration: avPlayer.duration,
       };
+      const icon = await PlayService.loadAppIcon(context);
+      if (icon !== null) {
+        meta.mediaImage = icon;
+      }
       await PlayService.session.setAVMetadata(meta);
       await PlayService.reportState(AVSessionManager.PlaybackState.PLAYBACK_STATE_PLAY, avPlayer.duration);
     }
     AppStorage.setOrCreate<number>('playDur', avPlayer.duration);
     AppState.log(`开始播放：${item.fileName}`);
+  }
+
+  /** 加载应用图标作为播控封面 */
+  private static async loadAppIcon(context: common.UIAbilityContext): Promise<image.PixelMap | null> {
+    try {
+      const buf = await context.resourceManager.getMediaContent($r('app.media.foreground').id);
+      const src = image.createImageSource(buf.buffer as ArrayBuffer);
+      return await src.createPixelMap();
+    } catch (e) {
+      return null;
+    }
   }
 
   /** 关闭当前播放持有的文件描述符 */
@@ -121,6 +150,10 @@ export class PlayService {
     session.on('stop', () => {
       PlayService.stop();
     });
+    // 播控中心拖动进度条
+    session.on('seek', (time: number) => {
+      PlayService.seek(time);
+    });
     await session.activate();
     PlayService.session = session;
   }
@@ -132,6 +165,9 @@ export class PlayService {
       if (durationMs >= 0) {
         ps.duration = durationMs;
       }
+      // 上报当前播放位置，播控中心据此显示进度条
+      const pos = AppStorage.get<number>('playPos') ?? 0;
+      ps.position = { elapsedTime: pos, updateTime: Date.now() };
       await PlayService.session.setAVPlaybackState(ps);
     } catch (e) {
       // 播控状态上报失败不影响本地播放
@@ -161,6 +197,38 @@ export class PlayService {
     if (PlayService.player !== null) {
       PlayService.player.seek(ms);
     }
+  }
+
+  /** 设置循环模式：0 不循环 / 1 单曲循环 / 2 列表循环 */
+  static setLoopMode(mode: number): void {
+    PlayService.loopMode = mode;
+    AppStorage.setOrCreate<number>('playLoopMode', mode);
+    if (PlayService.player !== null) {
+      PlayService.player.loop = mode === 1;
+    }
+  }
+
+  /** 同步当前播放队列（分区页当前筛选列表，点击条目时调用） */
+  static setQueue(items: AudioItem[], current: AudioItem): void {
+    PlayService.queue = items;
+    PlayService.queueIndex = PlayService.indexOfKey(`${current.root}|${current.relPath}`);
+  }
+
+  private static indexOfKey(key: string): number {
+    for (let i = 0; i < PlayService.queue.length; i++) {
+      const it = PlayService.queue[i];
+      if (`${it.root}|${it.relPath}` === key) return i;
+    }
+    return -1;
+  }
+
+  /** 列表循环：播完自动切下一首，到末尾回到第一首 */
+  private static playNext(): void {
+    if (PlayService.queue.length === 0 || PlayService.lastContext === null) return;
+    if (PlayService.queueIndex < 0) return;
+    const idx = (PlayService.queueIndex + 1) % PlayService.queue.length;
+    PlayService.queueIndex = idx;
+    PlayService.play(PlayService.queue[idx], PlayService.lastContext);
   }
 
   static async stop(): Promise<void> {

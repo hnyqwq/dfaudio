@@ -134,6 +134,10 @@ export class IndexDb {
       where.push('Status=?');
       args.push(TranscribeStatus.Done);
     }
+    if (filter.subCategory !== null && filter.subCategory.length > 0) {
+      where.push('SubCategory=?');
+      args.push(filter.subCategory);
+    }
     // 排序列白名单，防注入
     const sortMap = new Map<string, string>([
       ['name', 'FileName'],
@@ -166,6 +170,24 @@ export class IndexDb {
     }
     rs.close();
     return items;
+  }
+
+  /** 查询某大类下的子分类列表（去重、按名称排序；category 为 null 时查全部） */
+  async querySubCategories(category: number | null): Promise<string[]> {
+    const s = this.store;
+    if (s === null) return [];
+    const rs = category === null
+      ? await s.querySql(`SELECT DISTINCT SubCategory FROM ${TABLE} WHERE SubCategory != ''`)
+      : await s.querySql(`SELECT DISTINCT SubCategory FROM ${TABLE} WHERE Category=? AND SubCategory != ''`,
+        [category]);
+    const out: string[] = [];
+    while (rs.goToNextRow()) {
+      const v = rs.getString(rs.getColumnIndex('SubCategory'));
+      if (v.length > 0) out.push(v);
+    }
+    rs.close();
+    out.sort();
+    return out;
   }
 
   /** 分区统计（生成导航树用） */
@@ -318,6 +340,8 @@ export class IndexDb {
 export interface BrowseFilter {
   category: AudioCategory | null;
   tag: string | null;
+  /** 二级子分类精确过滤（空则不过滤） */
+  subCategory: string | null;
   search: string | null;
   onlyDone: boolean;
   /** 排序列：name / size / duration（空则默认 name） */
