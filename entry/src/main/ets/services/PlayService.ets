@@ -154,6 +154,11 @@ export class PlayService {
     session.on('seek', (time: number) => {
       PlayService.seek(time);
     });
+    // 播控中心设置循环：映射为内部三态（1 单曲 / 2 列表 / 其它不循环）
+    session.on('setLoopMode', (mode: AVSessionManager.LoopMode) => {
+      PlayService.setLoopMode(mode === AVSessionManager.LoopMode.LOOP_MODE_SINGLE ? 1
+        : mode === AVSessionManager.LoopMode.LOOP_MODE_LIST ? 2 : 0);
+    });
     await session.activate();
     PlayService.session = session;
   }
