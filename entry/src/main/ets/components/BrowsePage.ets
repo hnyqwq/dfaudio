@@ -207,7 +207,7 @@ export struct BrowsePage {
 
       // 正在播放条（固定）：循环 + 播放/暂停 + 标题 + 进度条
       if (this.nowPlayingTitle.length > 0) {
-        Row({ space: 8 }) {
+        Row({ space: 6 }) {
           Button() {
             SymbolGlyph(this.playLoopMode === 1 ? $r('sys.symbol.repeat_1') : $r('sys.symbol.repeat'))
               .fontSize(14)
@@ -236,19 +236,22 @@ export struct BrowsePage {
                 PlayService.pause();
               }
             })
-          Column({ space: 2 }) {
+          Column({ space: 0 }) {
             Text(this.nowPlayingTitle)
               .fontSize(12)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.MARQUEE })
               .width('100%')
-            Row({ space: 8 }) {
+            Row({ space: 6 }) {
               Slider({
                 value: Math.min(this.playPos, this.playDur > 0 ? this.playDur : 1),
                 min: 0,
                 max: this.playDur > 0 ? this.playDur : 1
               })
                 .layoutWeight(1)
+                .trackThickness(3)
+                .blockSize({ width: 10, height: 10 })
+                .height(22)
                 .onChange((value: number, mode: SliderChangeMode) => {
                   if (mode === SliderChangeMode.End) {
                     PlayService.seek(value);
@@ -265,7 +268,7 @@ export struct BrowsePage {
           .layoutWeight(1)
         }
         .width('100%')
-        .padding(10)
+        .padding({ left: 8, right: 8, top: 4, bottom: 4 })
         .borderRadius(12)
         .backgroundColor($r('app.color.card_background'))
       }
