@@ -49,6 +49,7 @@ export struct BrowsePage {
   @StorageProp('playPaused') playPaused: boolean = false;
   @StorageProp('playLoopMode') playLoopMode: number = 0;
   @StorageProp('playSpeed') playSpeed: number = 1.0;
+  @StorageProp('spatialActive') spatialActive: boolean = false;
   @StorageProp('dbReadyTick') @Watch('onDbReady') dbReadyTick: number = 0;
   @StorageProp('indexUpdatedTick') @Watch('onIndexUpdated') indexUpdatedTick: number = 0;
 
@@ -314,11 +315,23 @@ export struct BrowsePage {
               PlayService.nextTrack();
             })
           Column({ space: 0 }) {
-            Text(this.nowPlayingTitle)
-              .fontSize(12)
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.MARQUEE })
-              .width('100%')
+            Row({ space: 6 }) {
+              Text(this.nowPlayingTitle)
+                .fontSize(12)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.MARQUEE })
+                .layoutWeight(1)
+              if (this.spatialActive) {
+                Text('空间音频')
+                  .fontSize(10)
+                  .fontColor($r('app.color.accent_blue'))
+                  .padding({ left: 6, right: 6, top: 1, bottom: 1 })
+                  .border({ width: 1, color: $r('app.color.accent_blue') })
+                  .borderRadius(8)
+              }
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
             Row({ space: 6 }) {
               Slider({
                 value: Math.min(this.playPos, this.playDur > 0 ? this.playDur : 1),

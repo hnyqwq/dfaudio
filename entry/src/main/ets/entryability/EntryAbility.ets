@@ -8,6 +8,12 @@ export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     // 页面通过 AppStorage 取 context（权限申请 / resourceManager）
     AppStorage.setOrCreate<common.UIAbilityContext>('context', this.context);
+    // 空间音频状态查询与订阅（应用启动即执行，与播放解耦）
+    import('../services/PlayService').then(m => {
+      m.PlayService.initSpatialMonitor();
+    }).catch((e: Error) => {
+      hilog.error(DOMAIN, 'dfaudio', 'PlayService import failed: %{public}s', e.message);
+    });
     hilog.info(DOMAIN, 'dfaudio', '%{public}s', 'Ability onCreate');
   }
 

@@ -1,6 +1,7 @@
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { media } from '@kit.MediaKit';
 import { avSession as AVSessionManager } from '@kit.AVSessionKit';
+import { audio } from '@kit.AudioKit';
 import { image } from '@kit.ImageKit';
 import { common } from '@kit.AbilityKit';
 import { AudioItem } from '../core/model/AudioItem';
@@ -21,6 +22,7 @@ export class PlayService {
   private static queueIndex: number = -1;
   private static lastContext: common.UIAbilityContext | null = null;
   private static speedFactor: number = 1.0;
+  private static spatialInit: boolean = false;
 
   /** 播放一条（重复单击同一条则忽略；换条则切源） */
   static async play(item: AudioItem, context: common.UIAbilityContext): Promise<void> {
@@ -172,6 +174,45 @@ export class PlayService {
     });
     await session.activate();
     PlayService.session = session;
+    PlayService.initSpatialMonitor();
+    PlayService.logSpatialStatus();
+  }
+
+  /** 空间音频：订阅开关变化（只订阅一次） */
+  static initSpatialMonitor(): void {
+    if (PlayService.spatialInit) return;
+    PlayService.spatialInit = true;
+    try {
+      const spatial = audio.getAudioManager().getSpatializationManager();
+      spatial.on('spatializationEnabledChangeForCurrentDevice', (enabled: boolean) => {
+        PlayService.logSpatialStatus();
+      });
+    } catch (e) {
+      AppState.log(`[空间音频] 订阅失败: ${String(e)}`);
+    }
+  }
+
+  /** 查询并打印空间音频状态（每次播放时调用，日志卡底部可见） */
+  static logSpatialStatus(): void {
+    try {
+      const audioManager = audio.getAudioManager();
+      const spatial = audioManager.getSpatializationManager();
+      let supported = false;
+      let supportedNames = '';
+      const routing = audioManager.getRoutingManager();
+      const devices = routing.getDevicesSync(audio.DeviceFlag.OUTPUT_DEVICES_FLAG);
+      for (let i = 0; i < devices.length; i++) {
+        if (devices[i].spatializationSupported) {
+          supported = true;
+          supportedNames += `${devices[i].name};`;
+        }
+      }
+      const enabled = spatial.isSpatializationEnabledForCurrentDevice();
+      AppStorage.setOrCreate<boolean>('spatialActive', enabled && supported);
+      AppState.log(`[空间音频] 设备支持=${supported}(${supportedNames}) 开关=${enabled}`);
+    } catch (e) {
+      AppState.log(`[空间音频] 查询失败: ${String(e)}`);
+    }
   }
 
   private static async reportState(state: AVSessionManager.PlaybackState, durationMs: number = -1): Promise<void> {
