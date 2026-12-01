@@ -13,6 +13,7 @@ export class PlayService {
   private static currentKey: string = '';
   private static paused: boolean = false;
   private static session: AVSessionManager.AVSession | null = null;
+  private static openFd: number = -1;
 
   /** 播放一条（重复单击同一条则忽略；换条则切源） */
   static async play(item: AudioItem, context: common.UIAbilityContext): Promise<void> {
@@ -29,7 +30,8 @@ export class PlayService {
     await PlayService.stop();
     const avPlayer = await media.createAVPlayer();
     const file = fs.openSync(localPath, fs.OpenMode.READ_ONLY);
-    avPlayer.fdSrc = { fd: file.fd };
+    const st = fs.statSync(localPath);
+    AppState.log(`[播放] fd=${file.fd} size=${st.size} ${localPath}`);
 
     avPlayer.on('error', (err: BusinessError) => {
       AppState.log(`[播放] 错误: ${err.message}`);
@@ -40,38 +42,70 @@ export class PlayService {
         PlayService.reportState(AVSessionManager.PlaybackState.PLAYBACK_STATE_STOP);
       }
     });
+    // 进度：timeUpdate 回调当前毫秒，供页面进度条与播控中心时长显示
+    avPlayer.on('timeUpdate', (t: number) => {
+      AppStorage.setOrCreate<number>('playPos', t);
+    });
 
     PlayService.player = avPlayer;
     PlayService.currentKey = key;
     PlayService.paused = false;
+    AppStorage.setOrCreate<string>('nowPlayingTitle', item.fileName);
+    AppStorage.setOrCreate<number>('playPos', 0);
+    AppStorage.setOrCreate<number>('playDur', 0);
+    AppStorage.setOrCreate<boolean>('playPaused', false);
     try {
-      // 必须等 prepare 完成再 play，否则播放器未就绪，播放会静默失败
-      await avPlayer.prepare();
-      await avPlayer.play();
+      // SetSource 异步生效：fdSrc 设置后状态 idle -> initialized，必须等 initialized 再 prepare
+      await new Promise<void>((resolve, reject) => {
+        avPlayer.on('stateChange', (state: string) => {
+          if (state === 'initialized') {
+            avPlayer.prepare().then(() => {
+              return avPlayer.play();
+            }).then(() => {
+              resolve();
+            }).catch((err: BusinessError) => {
+              reject(new Error(err.message));
+            });
+          }
+        });
+        // 赋值 fdSrc 触发 idle -> initialized
+        avPlayer.fdSrc = { fd: file.fd, offset: 0, length: st.size };
+        PlayService.openFd = file.fd;
+      });
     } catch (e) {
       AppState.log(`[播放] 启动失败: ${String(e)} (文件: ${localPath})`);
-      try {
-        fs.closeSync(file);
-      } catch (ce) {
-        // fd 已关闭
-      }
+      PlayService.closeOpenFd();
       PlayService.player = null;
       PlayService.currentKey = '';
       return;
     }
 
-    // 上报到播控中心：标题/来源 + 播放状态
+    // 上报到播控中心：标题/来源 + 时长 + 播放状态
     await PlayService.ensureSession(context);
     if (PlayService.session !== null) {
       const meta: AVSessionManager.AVMetadata = {
         assetId: key,
         title: item.fileName,
         artist: item.root,
+        duration: avPlayer.duration,
       };
       await PlayService.session.setAVMetadata(meta);
-      await PlayService.reportState(AVSessionManager.PlaybackState.PLAYBACK_STATE_PLAY);
+      await PlayService.reportState(AVSessionManager.PlaybackState.PLAYBACK_STATE_PLAY, avPlayer.duration);
     }
+    AppStorage.setOrCreate<number>('playDur', avPlayer.duration);
     AppState.log(`开始播放：${item.fileName}`);
+  }
+
+  /** 关闭当前播放持有的文件描述符 */
+  private static closeOpenFd(): void {
+    if (PlayService.openFd >= 0) {
+      try {
+        fs.closeSync(PlayService.openFd);
+      } catch (e) {
+        // fd 已关闭
+      }
+      PlayService.openFd = -1;
+    }
   }
 
   /** 播控中心会话：懒创建一次，注册系统播控命令 */
@@ -91,10 +125,14 @@ export class PlayService {
     PlayService.session = session;
   }
 
-  private static async reportState(state: AVSessionManager.PlaybackState): Promise<void> {
+  private static async reportState(state: AVSessionManager.PlaybackState, durationMs: number = -1): Promise<void> {
     if (PlayService.session === null) return;
     try {
-      await PlayService.session.setAVPlaybackState({ state: state });
+      const ps: AVSessionManager.AVPlaybackState = { state: state };
+      if (durationMs >= 0) {
+        ps.duration = durationMs;
+      }
+      await PlayService.session.setAVPlaybackState(ps);
     } catch (e) {
       // 播控状态上报失败不影响本地播放
     }
@@ -104,14 +142,25 @@ export class PlayService {
     if (PlayService.player === null || PlayService.paused) return;
     await PlayService.player.pause();
     PlayService.paused = true;
-    await PlayService.reportState(AVSessionManager.PlaybackState.PLAYBACK_STATE_PAUSE);
+    AppStorage.setOrCreate<boolean>('playPaused', true);
+    await PlayService.reportState(AVSessionManager.PlaybackState.PLAYBACK_STATE_PAUSE,
+      PlayService.player?.duration ?? -1);
   }
 
   static async resume(): Promise<void> {
     if (PlayService.player === null || !PlayService.paused) return;
     await PlayService.player.play();
     PlayService.paused = false;
-    await PlayService.reportState(AVSessionManager.PlaybackState.PLAYBACK_STATE_PLAY);
+    AppStorage.setOrCreate<boolean>('playPaused', false);
+    await PlayService.reportState(AVSessionManager.PlaybackState.PLAYBACK_STATE_PLAY,
+      PlayService.player?.duration ?? -1);
+  }
+
+  /** 跳转到指定毫秒（进度条拖动） */
+  static seek(ms: number): void {
+    if (PlayService.player !== null) {
+      PlayService.player.seek(ms);
+    }
   }
 
   static async stop(): Promise<void> {
@@ -128,6 +177,11 @@ export class PlayService {
       }
       await PlayService.reportState(AVSessionManager.PlaybackState.PLAYBACK_STATE_STOP);
     }
+    PlayService.closeOpenFd();
+    AppStorage.setOrCreate<string>('nowPlayingTitle', '');
+    AppStorage.setOrCreate<boolean>('playPaused', false);
+    AppStorage.setOrCreate<number>('playPos', 0);
+    AppStorage.setOrCreate<number>('playDur', 0);
   }
 
   static get playing(): boolean {
@@ -162,7 +216,7 @@ export class PlayService {
     }
     if (offset < 0) return null;
 
-    // 解压到缓存（同名复用）
+    // 解压到缓存（同名且有效则复用；0 字节等坏缓存删除重解压）
     const cacheDir = `${context.cacheDir}/wav`;
     try {
       if (!fs.accessSync(cacheDir)) {
@@ -172,12 +226,31 @@ export class PlayService {
       // 目录已存在
     }
     const dest = `${cacheDir}/${item.fileName}`;
-    if (fs.accessSync(dest)) return dest;
-
-    const ok: boolean = dfaudio.extractEntry(zipPath, offset, dest) as boolean;
-    if (!ok) {
-      AppState.log(`[播放] 解压失败: ${item.relPath}`);
-      return null;
+    let cached = false;
+    try {
+      if (fs.accessSync(dest)) {
+        cached = fs.statSync(dest).size > 0;
+      }
+    } catch (e) {
+      cached = false;
+    }
+    if (!cached) {
+      try {
+        if (fs.accessSync(dest)) {
+          fs.unlinkSync(dest);
+        }
+      } catch (e) {
+        // 无需删除
+      }
+      const ok: boolean = dfaudio.extractEntry(zipPath, offset, dest) as boolean;
+      if (!ok) {
+        AppState.log(`[播放] 解压失败: ${item.relPath}`);
+        return null;
+      }
+      if (fs.statSync(dest).size <= 0) {
+        AppState.log(`[播放] 解压结果为空文件: ${item.relPath}`);
+        return null;
+      }
     }
     return dest;
   }

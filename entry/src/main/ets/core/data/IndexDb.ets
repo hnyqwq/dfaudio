@@ -134,8 +134,16 @@ export class IndexDb {
       where.push('Status=?');
       args.push(TranscribeStatus.Done);
     }
+    // 排序列白名单，防注入
+    const sortMap = new Map<string, string>([
+      ['name', 'FileName'],
+      ['size', 'Size'],
+      ['duration', 'DurationSec'],
+    ]);
+    const orderCol = sortMap.get(filter.sortBy) ?? 'FileName';
+    const orderDir = filter.desc ? 'DESC' : 'ASC';
     const clause = where.length > 0 ? ' WHERE ' + where.join(' AND ') : '';
-    const sql = `SELECT * FROM ${TABLE}${clause} ORDER BY FileName LIMIT ? OFFSET ?`;
+    const sql = `SELECT * FROM ${TABLE}${clause} ORDER BY ${orderCol} ${orderDir} LIMIT ? OFFSET ?`;
     args.push(limit, offset);
     const rs = await s.querySql(sql, args);
     const items: AudioItem[] = [];
@@ -312,6 +320,10 @@ export interface BrowseFilter {
   tag: string | null;
   search: string | null;
   onlyDone: boolean;
+  /** 排序列：name / size / duration（空则默认 name） */
+  sortBy: string;
+  /** 是否降序 */
+  desc: boolean;
 }
 
 /**
