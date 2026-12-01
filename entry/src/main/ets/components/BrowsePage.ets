@@ -26,6 +26,9 @@ const CAT_OPTIONS: CatOption[] = (() => {
 /** 排序维度（与 IndexDb.query 白名单对应） */
 const SORT_KEYS: string[] = ['name', 'size', 'duration'];
 
+/** 变速倍率（AVPlayer 支持档位） */
+const SPEEDS: number[] = [0.75, 1.0, 1.25, 1.5, 2.0];
+
 @Component
 export struct BrowsePage {
   scroller: Scroller = new Scroller();
@@ -45,6 +48,7 @@ export struct BrowsePage {
   @StorageProp('playDur') playDur: number = 0;
   @StorageProp('playPaused') playPaused: boolean = false;
   @StorageProp('playLoopMode') playLoopMode: number = 0;
+  @StorageProp('playSpeed') playSpeed: number = 1.0;
   @StorageProp('dbReadyTick') @Watch('onDbReady') dbReadyTick: number = 0;
   @StorageProp('indexUpdatedTick') @Watch('onIndexUpdated') indexUpdatedTick: number = 0;
 
@@ -254,7 +258,7 @@ export struct BrowsePage {
         .width('100%')
       }
 
-      // 正在播放条（固定）：循环 + 播放/暂停 + 标题 + 进度条
+      // 正在播放条（固定）：循环 + 上一首 + 播放/暂停 + 下一首 + 标题 + 进度条 + 变速
       if (this.nowPlayingTitle.length > 0) {
         Row({ space: 6 }) {
           Button() {
@@ -268,6 +272,18 @@ export struct BrowsePage {
             .backgroundColor($r('app.color.icon_bg'))
             .onClick(() => {
               PlayService.setLoopMode((this.playLoopMode + 1) % 3);
+            })
+          Button() {
+            SymbolGlyph($r('sys.symbol.backward_end_fill'))
+              .fontSize(14)
+              .fontColor([$r('app.color.text_primary')])
+          }
+            .type(ButtonType.Circle)
+            .width(28)
+            .height(28)
+            .backgroundColor($r('app.color.icon_bg'))
+            .onClick(() => {
+              PlayService.prevTrack();
             })
           Button() {
             SymbolGlyph(this.playPaused ? $r('sys.symbol.play_fill') : $r('sys.symbol.pause_fill'))
@@ -284,6 +300,18 @@ export struct BrowsePage {
               } else {
                 PlayService.pause();
               }
+            })
+          Button() {
+            SymbolGlyph($r('sys.symbol.forward_end_fill'))
+              .fontSize(14)
+              .fontColor([$r('app.color.text_primary')])
+          }
+            .type(ButtonType.Circle)
+            .width(28)
+            .height(28)
+            .backgroundColor($r('app.color.icon_bg'))
+            .onClick(() => {
+              PlayService.nextTrack();
             })
           Column({ space: 0 }) {
             Text(this.nowPlayingTitle)
@@ -309,6 +337,15 @@ export struct BrowsePage {
               Text(this.playDur > 0 ? `${this.fmtDuration(this.playPos / 1000)}/${this.fmtDuration(this.playDur / 1000)}` : '')
                 .fontSize(11)
                 .fontColor($r('app.color.text_secondary'))
+              Button(`${this.playSpeed}x`)
+                .fontSize(11)
+                .padding({ left: 6, right: 6 })
+                .height(20)
+                .backgroundColor($r('app.color.icon_bg'))
+                .fontColor($r('app.color.accent_blue'))
+                .onClick(() => {
+                  PlayService.setSpeed(SPEEDS[(SPEEDS.indexOf(this.playSpeed) + 1) % SPEEDS.length]);
+                })
             }
             .width('100%')
             .alignItems(VerticalAlign.Center)
@@ -319,7 +356,7 @@ export struct BrowsePage {
         .width('100%')
         .padding({ left: 8, right: 8, top: 4, bottom: 4 })
         .borderRadius(12)
-        .backgroundColor($r('app.color.card_background'))
+        .backgroundColor($r('app.color.icon_bg'))
       }
 
       // 结果列表（单独滚动，占据剩余空间；左滑显示收藏/提取）

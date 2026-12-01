@@ -20,6 +20,7 @@ export class PlayService {
   private static queue: AudioItem[] = [];
   private static queueIndex: number = -1;
   private static lastContext: common.UIAbilityContext | null = null;
+  private static speedFactor: number = 1.0;
 
   /** 播放一条（重复单击同一条则忽略；换条则切源） */
   static async play(item: AudioItem, context: common.UIAbilityContext): Promise<void> {
@@ -93,6 +94,9 @@ export class PlayService {
     }
     // 新播放器沿用当前循环设置
     avPlayer.loop = PlayService.loopMode === 1;
+    if (PlayService.speedFactor !== 1.0) {
+      avPlayer.setSpeed(PlayService.speedEnum(PlayService.speedFactor));
+    }
 
     // 上报到播控中心：标题/来源 + 时长 + 封面（应用图标） + 播放状态
     await PlayService.ensureSession(context);
@@ -159,6 +163,13 @@ export class PlayService {
       PlayService.setLoopMode(mode === AVSessionManager.LoopMode.LOOP_MODE_SINGLE ? 1
         : mode === AVSessionManager.LoopMode.LOOP_MODE_LIST ? 2 : 0);
     });
+    // 播控中心上一首/下一首
+    session.on('playNext', () => {
+      PlayService.nextTrack();
+    });
+    session.on('playPrevious', () => {
+      PlayService.prevTrack();
+    });
     await session.activate();
     PlayService.session = session;
   }
@@ -202,6 +213,55 @@ export class PlayService {
     if (PlayService.player !== null) {
       PlayService.player.seek(ms);
     }
+  }
+
+  /** 变速播放（0.75/1.0/1.25/1.5/2.0） */
+  static setSpeed(factor: number): void {
+    PlayService.speedFactor = factor;
+    AppStorage.setOrCreate<number>('playSpeed', factor);
+    if (PlayService.player !== null) {
+      PlayService.player.setSpeed(PlayService.speedEnum(factor));
+    }
+  }
+
+  private static speedEnum(factor: number): media.PlaybackSpeed {
+    if (factor === 0.75) return media.PlaybackSpeed.SPEED_FORWARD_0_75_X;
+    if (factor === 1.25) return media.PlaybackSpeed.SPEED_FORWARD_1_25_X;
+    if (factor === 1.5) return media.PlaybackSpeed.SPEED_FORWARD_1_50_X;
+    if (factor === 1.75) return media.PlaybackSpeed.SPEED_FORWARD_1_75_X;
+    if (factor === 2.0) return media.PlaybackSpeed.SPEED_FORWARD_2_00_X;
+    return media.PlaybackSpeed.SPEED_FORWARD_1_00_X;
+  }
+
+  /** 下一首：列表循环时到末尾回到第一首，否则到最后为止 */
+  static nextTrack(): void {
+    if (PlayService.queue.length === 0 || PlayService.lastContext === null) return;
+    let idx = PlayService.queueIndex + 1;
+    if (idx >= PlayService.queue.length) {
+      if (PlayService.loopMode === 2) {
+        idx = 0;
+      } else {
+        return;
+      }
+    }
+    PlayService.queueIndex = idx;
+    PlayService.play(PlayService.queue[idx], PlayService.lastContext);
+  }
+
+  /** 上一首：播放超过 3 秒先回到开头，否则切到上一条 */
+  static prevTrack(): void {
+    if (PlayService.queue.length === 0 || PlayService.lastContext === null) return;
+    const pos = AppStorage.get<number>('playPos') ?? 0;
+    if (pos > 3000) {
+      PlayService.seek(0);
+      return;
+    }
+    let idx = PlayService.queueIndex - 1;
+    if (idx < 0) {
+      idx = PlayService.loopMode === 2 ? PlayService.queue.length - 1 : 0;
+    }
+    PlayService.queueIndex = idx;
+    PlayService.play(PlayService.queue[idx], PlayService.lastContext);
   }
 
   /** 单独提取：解压/复制音频到 filesDir/extracted，返回落盘路径 */

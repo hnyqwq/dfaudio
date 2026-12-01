@@ -308,7 +308,13 @@ export struct RecognizePage {
           }
           .width('100%')
 
-          Text('本项目遵循原项目 DFAudioStudio 的 MIT 协议开源，感谢原作者 pufferpan 的贡献。本仓库自身的源码同样以 MIT 协议发布。第三方组件：whisper.cpp（MIT）、SoundTouch（LGPL，若后续引入变速变调功能）等，各自遵循其原始协议。')
+          Text('本项目遵循原项目 DFAudioStudio 的 MIT 协议开源，感谢原作者 pufferpan 的贡献。本仓库自身的源码同样以 MIT 协议发布。')
+            .fontSize(11)
+            .fontColor($r('app.color.text_secondary'))
+          Text('变速播放基于 AVPlayer 原生档位（0.75x–2.0x）。')
+            .fontSize(11)
+            .fontColor($r('app.color.text_secondary'))
+          Text('第三方组件：whisper.cpp（MIT）等，各自遵循其原始协议。')
             .fontSize(11)
             .fontColor($r('app.color.text_secondary'))
         }
