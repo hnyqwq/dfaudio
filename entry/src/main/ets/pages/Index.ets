@@ -22,9 +22,9 @@ struct Index {
   @State currentTab: number = 0;
   @State tabMaterialType: number = hdsMaterial.MaterialType.ADAPTIVE;
   @State tabMaterialLevel: number = hdsMaterial.MaterialLevel.SMOOTH;
+  @State activeSheet: string = '';
+  @State sheetOpen: boolean = false;
   @State showSettings: boolean = false;
-  @State showFavorites: boolean = false;
-  @State showExtracted: boolean = false;
   @State favItems: AudioItem[] = [];
   @State extractedItems: AudioItem[] = [];
   @State symbolOverview: SymbolGlyphModifier = new SymbolGlyphModifier($r('sys.symbol.histogram'));
@@ -93,12 +93,13 @@ struct Index {
   }
 
   private async openSheet(kind: string): Promise<void> {
-    await this.loadSaved();
-    if (kind === 'fav') {
-      this.showFavorites = true;
-    } else {
-      this.showExtracted = true;
+    // 单一半模态：打开时立即设定内容与显隐，数据异步补充
+    if (kind !== 'settings') {
+      this.loadSaved();
     }
+    this.showSettings = kind === 'settings';
+    this.activeSheet = kind;
+    this.sheetOpen = true;
   }
 
   private async loadSaved(): Promise<void> {
@@ -185,7 +186,7 @@ struct Index {
             content: {
               icon: new SymbolGlyphModifier($r('sys.symbol.gearshape')).fontSize(24).fontColor([$r('app.color.title_text')]),
               action: (): void => {
-                this.showSettings = true;
+                this.openSheet('settings');
               }
             }
           }]
@@ -221,41 +222,44 @@ struct Index {
     .titleMode(HdsNavigationTitleMode.MINI)
     .hideBackButton(true)
     .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
-    .bindSheet(this.showSettings, this.settingsSheetBuilder(), {
-      title: { title: $r('app.string.settings_title') },
+    .bindSheet(this.sheetOpen, this.mainSheetBuilder(), {
+      title: { title: this.sheetTitle() },
       preferType: SheetType.BOTTOM,
-      height: SheetSize.FIT_CONTENT,
+      height: this.activeSheet === 'settings' ? SheetSize.FIT_CONTENT : SheetSize.MEDIUM,
       dragBar: true,
       showClose: true,
       backgroundColor: $r('app.color.card_background'),
       onWillDisappear: () => {
+        // 显隐复位；activeSheet 保持不变，收起动画期间内容不串扰
+        this.sheetOpen = false;
         this.showSettings = false;
-      }
-    })
-    .bindSheet(this.showFavorites, this.favoritesSheetBuilder(), {
-      title: { title: '已收藏' },
-      preferType: SheetType.BOTTOM,
-      height: SheetSize.MEDIUM,
-      dragBar: true,
-      showClose: true,
-      backgroundColor: $r('app.color.card_background'),
-      onWillDisappear: () => {
-        this.showFavorites = false;
-      }
-    })
-    .bindSheet(this.showExtracted, this.extractedSheetBuilder(), {
-      title: { title: '已下载' },
-      preferType: SheetType.BOTTOM,
-      height: SheetSize.MEDIUM,
-      dragBar: true,
-      showClose: true,
-      backgroundColor: $r('app.color.card_background'),
-      onWillDisappear: () => {
-        this.showExtracted = false;
       }
     })
     .width('100%')
     .height('100%')
+  }
+
+  /** 半模态标题随内容切换 */
+  private sheetTitle(): string {
+    if (this.activeSheet === 'settings') {
+      return this.getString($r('app.string.settings_title'));
+    }
+    if (this.activeSheet === 'fav') {
+      return '已收藏';
+    }
+    return '已下载';
+  }
+
+  /** 单一半模态容器：按 activeSheet 切换内容，天然互斥 */
+  @Builder
+  mainSheetBuilder() {
+    if (this.activeSheet === 'fav') {
+      this.favoritesSheetBuilder()
+    } else if (this.activeSheet === 'extracted') {
+      this.extractedSheetBuilder()
+    } else {
+      SettingsPanel({ showPanel: $showSettings })
+    }
   }
 
   @Builder

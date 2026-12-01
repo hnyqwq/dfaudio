@@ -402,11 +402,17 @@ export struct BrowsePage {
           }
           .swipeAction({ end: this.swipeEnd(it) })
         }, (it: AudioItem) => it.id.toString())
+        // 底部避让占位：跟随内容滚动，不占固定区域
+        ListItem() {
+          Column()
+            .width('100%')
+            .height(120)
+        }
       }
       .layoutWeight(1)
       .width('100%')
       .scrollBar(BarState.Off)
-      .padding({ left: 16, right: 16, bottom: 120 })
+      .padding({ left: 16, right: 16 })
     }
     .width('100%')
     .height('100%')
