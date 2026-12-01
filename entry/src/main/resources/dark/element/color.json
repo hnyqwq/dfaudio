@@ -55,6 +55,10 @@
     {
       "name": "icon_bg",
       "value": "#233047"
+    },
+    {
+      "name": "star_yellow",
+      "value": "#FFD54F"
     }
   ]
 }

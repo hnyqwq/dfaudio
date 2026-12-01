@@ -348,6 +348,13 @@ export class IndexDb {
     rs.close();
     return v;
   }
+
+  /** 删除指定分卷（Root）入库的全部条目 */
+  async deleteByRoot(root: string): Promise<void> {
+    const s = this.store;
+    if (s === null) return;
+    await s.executeSql(`DELETE FROM ${TABLE} WHERE Root=?`, [root]);
+  }
 }
 
 export interface BrowseFilter {

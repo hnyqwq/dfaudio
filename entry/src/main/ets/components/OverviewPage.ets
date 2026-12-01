@@ -78,6 +78,24 @@ export struct OverviewPage {
     return this.downloadedNames.includes(item.name);
   }
 
+  /** 单独删除一个分卷：删文件 + 清掉该分卷入库的条目 + 刷新 */
+  async deleteZip(name: string): Promise<void> {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx === undefined || !AppState.ready) return;
+    try {
+      fs.unlinkSync(`${ctx.filesDir}/zips/${name}`);
+    } catch (e) {
+      AppState.log(`[parts] 删除失败: ${name} (${String(e)})`);
+      return;
+    }
+    await AppState.db.deleteByRoot(name);
+    this.refreshDownloaded();
+    await this.refresh();
+    // 广播索引更新：分区页等据此重新查询
+    AppStorage.setOrCreate<number>('indexUpdatedTick', Date.now());
+    AppState.log(`[parts] 已删除分卷: ${name}`);
+  }
+
   getStr(res: Resource): string {
     const ctx = AppStorage.get<common.UIAbilityContext>('context');
     if (ctx === undefined) return '';
@@ -548,6 +566,8 @@ export struct OverviewPage {
                           }
                         })
                       Text(z.name).fontSize(14).layoutWeight(1)
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.MARQUEE })
                         .onClick(() => {
                           this.toggleItem(z);
                         })
@@ -555,6 +575,32 @@ export struct OverviewPage {
                         Text(this.getStr($r('app.string.downloaded')))
                           .fontSize(12)
                           .fontColor($r('app.color.accent_blue'))
+                      }
+                      if (this.isDownloaded(z)) {
+                        Button() {
+                          SymbolGlyph($r('sys.symbol.trash')).fontSize(14).fontColor([$r('app.color.error_red')])
+                        }
+                          .type(ButtonType.Circle)
+                          .width(28)
+                          .height(28)
+                          .backgroundColor($r('app.color.icon_bg'))
+                          .onClick(() => {
+                            AlertDialog.show({
+                              title: this.getStr($r('app.string.storage_confirm_title')),
+                              message: z.name,
+                              primaryButton: {
+                                value: this.getStr($r('app.string.cancel')),
+                                action: () => {}
+                              },
+                              secondaryButton: {
+                                value: this.getStr($r('app.string.storage_confirm_ok')),
+                                fontColor: $r('app.color.error_red'),
+                                action: () => {
+                                  this.deleteZip(z.name);
+                                }
+                              }
+                            });
+                          })
                       }
                       Text(this.fmtSizeFor(g.cat, z.sizeMb)).fontSize(12).fontColor($r('app.color.text_secondary'))
                     }

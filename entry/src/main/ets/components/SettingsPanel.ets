@@ -16,6 +16,7 @@ export struct SettingsPanel {
   @StorageLink('skipThresholdSec') skipThresholdSec: number = 0.35;
   @State zipsSizeMb: number = 0;
   @State modelsSizeMb: number = 0;
+  @State extractedSizeMb: number = 0;
   @State cleaning: boolean = false;
 
   aboutToAppear(): void {
@@ -58,6 +59,7 @@ export struct SettingsPanel {
     }
     this.zipsSizeMb = this.dirSizeMb(`${ctx.filesDir}/zips`);
     this.modelsSizeMb = this.dirSizeMb(`${ctx.filesDir}/models`);
+    this.extractedSizeMb = this.dirSizeMb(`${ctx.filesDir}/extracted`);
   }
 
   /** 可选识别语言（Whisper 语言代码） */
@@ -91,18 +93,13 @@ export struct SettingsPanel {
     return $r('app.string.lang_auto');
   }
 
-  /** 清理已下载分卷（files/zips 下全部文件） */
-  cleanZips(): void {
-    const ctx = AppStorage.get<common.UIAbilityContext>('context');
-    if (ctx === undefined) {
-      return;
-    }
-    const dir = `${ctx.filesDir}/zips`;
+  /** 清理目录下全部文件，返回删除数量 */
+  private cleanDir(dir: string): number {
     let files: string[] = [];
     try {
       files = fs.listFileSync(dir);
     } catch (e) {
-      return;
+      return 0;
     }
     let removed = 0;
     for (const f of files) {
@@ -113,8 +110,49 @@ export struct SettingsPanel {
         // 单个文件删除失败忽略
       }
     }
+    return removed;
+  }
+
+  /** 清理指定类别（zips / models / extracted）并刷新统计 */
+  cleanKind(kind: string): void {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx === undefined) {
+      return;
+    }
+    let removed = 0;
+    if (kind === 'zips') {
+      removed = this.cleanDir(`${ctx.filesDir}/zips`);
+    } else if (kind === 'models') {
+      removed = this.cleanDir(`${ctx.filesDir}/models`);
+    } else if (kind === 'extracted') {
+      removed = this.cleanDir(`${ctx.filesDir}/extracted`);
+    }
     this.refreshStorage();
-    AppState.log(`[storage] cleared zips: ${removed}`);
+    AppState.log(`[storage] cleared ${kind}: ${removed}`);
+  }
+
+  /** 全部删除 */
+  cleanAll(): void {
+    this.cleanKind('zips');
+    this.cleanKind('models');
+    this.cleanKind('extracted');
+  }
+
+  /** 清理确认弹窗 */
+  private confirmClean(message: ResourceStr, action: () => void): void {
+    AlertDialog.show({
+      title: this.getStr($r('app.string.storage_confirm_title')),
+      message: message,
+      primaryButton: {
+        value: this.getStr($r('app.string.cancel')),
+        action: () => {}
+      },
+      secondaryButton: {
+        value: this.getStr($r('app.string.storage_confirm_ok')),
+        fontColor: $r('app.color.error_red'),
+        action: action
+      }
+    });
   }
 
   build() {
@@ -174,35 +212,71 @@ export struct SettingsPanel {
         Row({ space: 8 }) {
           Text($r('app.string.storage_zips')).fontSize(14).layoutWeight(1)
           Text(`${this.zipsSizeMb}MB`).fontSize(14).fontColor($r('app.color.text_secondary'))
+          Button($r('app.string.storage_clean'))
+            .fontSize(12)
+            .fontColor($r('app.color.error_red'))
+            .backgroundColor($r('app.color.card_background'))
+            .padding({ left: 10, right: 10 })
+            .height(26)
+            .enabled(this.zipsSizeMb > 0 && !this.cleaning)
+            .onClick(() => {
+              this.confirmClean(this.getStr($r('app.string.storage_confirm_msg')), () => {
+                this.cleanKind('zips');
+              });
+            })
         }
         .width('100%')
 
         Row({ space: 8 }) {
           Text($r('app.string.storage_models')).fontSize(14).layoutWeight(1)
           Text(`${this.modelsSizeMb}MB`).fontSize(14).fontColor($r('app.color.text_secondary'))
+          Button($r('app.string.storage_clean'))
+            .fontSize(12)
+            .fontColor($r('app.color.error_red'))
+            .backgroundColor($r('app.color.card_background'))
+            .padding({ left: 10, right: 10 })
+            .height(26)
+            .enabled(this.modelsSizeMb > 0 && !this.cleaning)
+            .onClick(() => {
+              this.confirmClean(this.getStr($r('app.string.storage_confirm_msg')), () => {
+                this.cleanKind('models');
+              });
+            })
         }
         .width('100%')
 
-        Button(this.cleaning ? $r('app.string.parts_processing') : $r('app.string.storage_clean'))
+        Row({ space: 8 }) {
+          Text($r('app.string.storage_extracted')).fontSize(14).layoutWeight(1)
+          Text(`${this.extractedSizeMb}MB`).fontSize(14).fontColor($r('app.color.text_secondary'))
+          Button($r('app.string.storage_clean'))
+            .fontSize(12)
+            .fontColor($r('app.color.error_red'))
+            .backgroundColor($r('app.color.card_background'))
+            .padding({ left: 10, right: 10 })
+            .height(26)
+            .enabled(this.extractedSizeMb > 0 && !this.cleaning)
+            .onClick(() => {
+              this.confirmClean(this.getStr($r('app.string.storage_confirm_msg')), () => {
+                this.cleanKind('extracted');
+              });
+            })
+        }
+        .width('100%')
+
+        Button(this.cleaning ? $r('app.string.parts_processing') : $r('app.string.storage_clean_all'))
           .width('100%')
-          .enabled(this.zipsSizeMb > 0 && !this.cleaning)
+          .fontColor($r('app.color.error_red'))
+          .backgroundColor($r('app.color.card_background'))
+          .enabled((this.zipsSizeMb > 0 || this.modelsSizeMb > 0 || this.extractedSizeMb > 0) && !this.cleaning)
           .onClick(() => {
-            AlertDialog.show({
-              title: this.getStr($r('app.string.storage_confirm_title')),
-              message: this.getStr($r('app.string.storage_confirm_msg')),
-              primaryButton: {
-                value: this.getStr($r('app.string.cancel')),
-                action: () => {}
-              },
-              secondaryButton: {
-                value: this.getStr($r('app.string.storage_confirm_ok')),
-                fontColor: $r('app.color.accent_blue'),
-                action: () => {
-                  this.cleanZips();
-                }
-              }
+            this.confirmClean(this.getStr($r('app.string.storage_confirm_msg')), () => {
+              this.cleanAll();
             });
           })
+
+        Text($r('app.string.storage_clean_note'))
+          .fontSize(12)
+          .fontColor($r('app.color.text_secondary'))
 
         Text($r('app.string.settings_recognition')).fontSize(17).fontWeight(FontWeight.Medium).margin({ top: 16 })
         Text($r('app.string.settings_recognition_hint'))

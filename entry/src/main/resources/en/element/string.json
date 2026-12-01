@@ -233,6 +233,10 @@
       "value": "Server: %1$s"
     },
     {
+      "name": "server_hint",
+      "value": "Uses the server address configured in Settings"
+    },
+    {
       "name": "model_title",
       "value": "Model"
     },
@@ -471,6 +475,62 @@
     {
       "name": "online_models_card",
       "value": "Online models (server)"
+    },
+    {
+      "name": "sheet_favorites",
+      "value": "Favorites"
+    },
+    {
+      "name": "sheet_extracted",
+      "value": "Downloaded"
+    },
+    {
+      "name": "unfavorite_btn",
+      "value": "Unfavorite"
+    },
+    {
+      "name": "no_favorites",
+      "value": "Nothing favorited yet"
+    },
+    {
+      "name": "no_downloads",
+      "value": "Nothing downloaded yet"
+    },
+    {
+      "name": "spatial_audio_badge",
+      "value": "Spatial Audio"
+    },
+    {
+      "name": "storage_extracted",
+      "value": "Extracted audio"
+    },
+    {
+      "name": "storage_clean_note",
+      "value": "Cleaning removes only the zip parts; extracted audio and favorites are kept."
+    },
+    {
+      "name": "storage_clean_all",
+      "value": "Delete all"
+    },
+    {
+      "name": "opensource_repo_label",
+      "value": "Source code: "
+    },
+    {
+      "name": "opensource_orig_label",
+      "value": "Original project: "
+    },
+    {
+      "name": "opensource_mit",
+      "value": "This project is open-sourced under the MIT license following the original DFAudioStudio project, thanks to pufferpan. This repository's own source code is also released under the MIT license."
+    },
+    {
+      "name": "opensource_speed",
+      "value": "Speed control uses native AVPlayer presets (0.75x–2.0x)."
+    },
+    {
+      "name": "opensource_components",
+      "value": "Third-party components: whisper.cpp (MIT), etc., each under its original license."
     }
   ]
 }

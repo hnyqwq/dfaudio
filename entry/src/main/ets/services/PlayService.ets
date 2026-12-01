@@ -385,6 +385,15 @@ export class PlayService {
 
   /** 把条目落成沙箱本地文件：普通文件直接用；zip 条目解压到 cache（识别队列复用） */
   static async materialize(item: AudioItem, context: common.UIAbilityContext): Promise<string | null> {
+    // 已单独提取过的优先用 extracted 里的文件：删掉压缩包也能听
+    const extractedPath = `${context.filesDir}/extracted/${item.fileName}`;
+    try {
+      if (fs.accessSync(extractedPath) && fs.statSync(extractedPath).size > 0) {
+        return extractedPath;
+      }
+    } catch (e) {
+      // 无已提取文件，走原逻辑
+    }
     if (!item.path.startsWith('zip://')) {
       return fs.accessSync(item.path) ? item.path : null;
     }

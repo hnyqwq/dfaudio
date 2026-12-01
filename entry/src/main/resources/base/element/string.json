@@ -233,6 +233,10 @@
       "value": "服务器：%1$s"
     },
     {
+      "name": "server_hint",
+      "value": "使用设置中配置的服务器地址"
+    },
+    {
       "name": "model_title",
       "value": "识别模型"
     },
@@ -471,6 +475,62 @@
     {
       "name": "online_models_card",
       "value": "在线模型（服务器）"
+    },
+    {
+      "name": "sheet_favorites",
+      "value": "已收藏"
+    },
+    {
+      "name": "sheet_extracted",
+      "value": "已下载"
+    },
+    {
+      "name": "unfavorite_btn",
+      "value": "取消收藏"
+    },
+    {
+      "name": "no_favorites",
+      "value": "暂无收藏"
+    },
+    {
+      "name": "no_downloads",
+      "value": "暂无下载"
+    },
+    {
+      "name": "spatial_audio_badge",
+      "value": "空间音频"
+    },
+    {
+      "name": "storage_extracted",
+      "value": "已单独提取的音频"
+    },
+    {
+      "name": "storage_clean_note",
+      "value": "清除仅删除压缩包分卷；已单独提取的音频与收藏不受影响。"
+    },
+    {
+      "name": "storage_clean_all",
+      "value": "全部删除"
+    },
+    {
+      "name": "opensource_repo_label",
+      "value": "星河星语开源代码："
+    },
+    {
+      "name": "opensource_orig_label",
+      "value": "原项目："
+    },
+    {
+      "name": "opensource_mit",
+      "value": "本项目遵循原项目 DFAudioStudio 的 MIT 协议开源，感谢原作者 pufferpan 的贡献。本仓库自身的源码同样以 MIT 协议发布。"
+    },
+    {
+      "name": "opensource_speed",
+      "value": "变速播放基于 AVPlayer 原生档位（0.75x–2.0x）。"
+    },
+    {
+      "name": "opensource_components",
+      "value": "第三方组件：whisper.cpp（MIT）等，各自遵循其原始协议。"
     }
   ]
 }

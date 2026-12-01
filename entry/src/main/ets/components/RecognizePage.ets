@@ -1,6 +1,6 @@
 import { AppState } from '../services/AppState';
 import { TranscriptionQueue } from '../services/TranscriptionQueue';
-import { RemoteCatalog, RemoteItem, serverBase } from '../services/RemoteCatalog';
+import { RemoteCatalog, RemoteItem } from '../services/RemoteCatalog';
 import { common, Want } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { picker } from '@kit.CoreFileKit';
@@ -21,6 +21,7 @@ export struct RecognizePage {
   @State checked: boolean = false;
   @State downloadPct: number = -1;
   @State downloadingUrl: string = '';
+  @State downloadedNames: string[] = [];
 
   getStr(res: Resource): string {
     const ctx = AppStorage.get<common.UIAbilityContext>('context');
@@ -76,6 +77,8 @@ export struct RecognizePage {
     const ctx = AppStorage.get<common.UIAbilityContext>('context');
     if (ctx === undefined) return;
     const models = await TranscriptionQueue.findModels(ctx);
+    // 记录已下载模型的文件名，用于隐藏在线模型列表里的下载按钮
+    this.downloadedNames = models.map((m: string) => m.split('/').pop() ?? '');
     if (models.length === 0) {
       this.modelPath = '';
       AppState.log('[recognize] no .bin model in files/models/');
@@ -140,7 +143,7 @@ export struct RecognizePage {
         Column({ space: 12 }) {
           Text($r('app.string.online_models_card')).fontSize(17).fontWeight(FontWeight.Medium)
           this.menuRow($r('sys.symbol.magnifyingglass'), $r('app.string.check_models'),
-            this.getStrFmt($r('app.string.server_prefix'), serverBase()), () => {
+            this.getStr($r('app.string.server_hint')), () => {
             this.checkRemote();
           })
           if (this.checked) {
@@ -161,13 +164,19 @@ export struct RecognizePage {
                   }
                   .alignItems(HorizontalAlign.Start)
                   .layoutWeight(1)
-                  Button(this.downloadingUrl === m.url
-                    ? this.getStrFmt($r('app.string.download_progress'), this.downloadPct)
-                    : $r('app.string.download'))
-                    .enabled(this.downloadingUrl !== m.url)
-                    .onClick(() => {
-                      this.downloadModel(m);
-                    })
+                  if (this.downloadedNames.includes(m.name)) {
+                    Text($r('app.string.downloaded'))
+                      .fontSize(13)
+                      .fontColor($r('app.color.ok'))
+                  } else {
+                    Button(this.downloadingUrl === m.url
+                      ? this.getStrFmt($r('app.string.download_progress'), this.downloadPct)
+                      : $r('app.string.download'))
+                      .enabled(this.downloadingUrl !== m.url)
+                      .onClick(() => {
+                        this.downloadModel(m);
+                      })
+                  }
                 }
                 .width('100%')
                 .padding(10)
@@ -269,7 +278,7 @@ export struct RecognizePage {
         // 开源信息卡
         Column({ space: 6 }) {
           Row({ space: 6 }) {
-            Text('星河星语开源代码：')
+            Text($r('app.string.opensource_repo_label'))
               .fontSize(12)
               .fontColor($r('app.color.text_secondary'))
             Text('GitHub')
@@ -296,7 +305,7 @@ export struct RecognizePage {
           .width('100%')
 
           Row({ space: 6 }) {
-            Text('原项目：')
+            Text($r('app.string.opensource_orig_label'))
               .fontSize(12)
               .fontColor($r('app.color.text_secondary'))
             Text('pufferpan/DFAudioStudio')
@@ -308,13 +317,13 @@ export struct RecognizePage {
           }
           .width('100%')
 
-          Text('本项目遵循原项目 DFAudioStudio 的 MIT 协议开源，感谢原作者 pufferpan 的贡献。本仓库自身的源码同样以 MIT 协议发布。')
+          Text($r('app.string.opensource_mit'))
             .fontSize(11)
             .fontColor($r('app.color.text_secondary'))
-          Text('变速播放基于 AVPlayer 原生档位（0.75x–2.0x）。')
+          Text($r('app.string.opensource_speed'))
             .fontSize(11)
             .fontColor($r('app.color.text_secondary'))
-          Text('第三方组件：whisper.cpp（MIT）等，各自遵循其原始协议。')
+          Text($r('app.string.opensource_components'))
             .fontSize(11)
             .fontColor($r('app.color.text_secondary'))
         }

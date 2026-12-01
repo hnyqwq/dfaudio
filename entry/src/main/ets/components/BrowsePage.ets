@@ -322,7 +322,7 @@ export struct BrowsePage {
                 .textOverflow({ overflow: TextOverflow.MARQUEE })
                 .layoutWeight(1)
               if (this.spatialActive) {
-                Text('空间音频')
+                Text($r('app.string.spatial_audio_badge'))
                   .fontSize(10)
                   .fontColor($r('app.color.accent_blue'))
                   .padding({ left: 6, right: 6, top: 1, bottom: 1 })
@@ -389,11 +389,10 @@ export struct BrowsePage {
                 if (it.text.length > 0) {
                   Text($r('app.string.recognized_tag')).fontSize(12).fontColor($r('app.color.ok'))
                 }
-                Blank()
+                Text(this.fmtSize(it.size)).fontSize(12).fontColor($r('app.color.text_secondary'))
                 if (it.durationSec > 0) {
                   Text(this.fmtDuration(it.durationSec)).fontSize(12).fontColor($r('app.color.text_secondary'))
                 }
-                Text(this.fmtSize(it.size)).fontSize(12).fontColor($r('app.color.text_secondary'))
               }
               if (it.text.length > 0) {
                 Text(it.text).fontSize(13).fontColor($r('app.color.text_secondary')).maxLines(2)
@@ -439,7 +438,7 @@ export struct BrowsePage {
       Button() {
         SymbolGlyph(this.isFav(it) ? $r('sys.symbol.star_fill') : $r('sys.symbol.star'))
           .fontSize(16)
-          .fontColor([this.isFav(it) ? $r('app.color.warn') : $r('app.color.text_secondary')])
+          .fontColor([this.isFav(it) ? $r('app.color.star_yellow') : $r('app.color.text_secondary')])
       }
         .type(ButtonType.Circle)
         .width(40)
@@ -449,14 +448,14 @@ export struct BrowsePage {
           this.toggleFav(it);
         })
       Button() {
-        SymbolGlyph($r('sys.symbol.arrow_down'))
+        SymbolGlyph($r('sys.symbol.download'))
           .fontSize(16)
           .fontColor([$r('app.color.text_on_accent')])
       }
         .type(ButtonType.Circle)
         .width(40)
         .height(40)
-        .backgroundColor($r('app.color.accent_blue'))
+        .backgroundColor($r('app.color.ok'))
         .onClick(() => {
           this.extractItem(it);
         })

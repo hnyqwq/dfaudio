@@ -14,7 +14,7 @@ import { RecognizePage } from '../components/RecognizePage';
 import { SettingsPanel } from '../components/SettingsPanel';
 import { AppState } from '../services/AppState';
 import { PlayService } from '../services/PlayService';
-import { AudioItem } from '../core/model/AudioItem';
+import { AudioItem, CATEGORY_NAMES } from '../core/model/AudioItem';
 
 @Entry
 @Component
@@ -27,6 +27,7 @@ struct Index {
   @State showSettings: boolean = false;
   @State favItems: AudioItem[] = [];
   @State extractedItems: AudioItem[] = [];
+  @StorageProp('nowPlayingTitle') nowPlayingTitle: string = '';
   @State symbolOverview: SymbolGlyphModifier = new SymbolGlyphModifier($r('sys.symbol.histogram'));
   @State symbolBrowse: SymbolGlyphModifier = new SymbolGlyphModifier($r('sys.symbol.folder'));
   @State symbolRecognize: SymbolGlyphModifier = new SymbolGlyphModifier($r('sys.symbol.ohos_mic'));
@@ -125,6 +126,20 @@ struct Index {
     const c = AppStorage.get<common.UIAbilityContext>('context');
     if (c === undefined) return;
     PlayService.play(it, c);
+  }
+
+  /** 时长格式化：m:ss */
+  private fmtDuration(sec: number): string {
+    const s = Math.round(sec);
+    return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
+  }
+
+  /** 大小格式化 */
+  private fmtSize(bytes: number): string {
+    if (bytes >= 1048576) {
+      return `${(bytes / 1048576).toFixed(1)} MB`;
+    }
+    return `${Math.ceil(bytes / 1024)} KB`;
   }
 
   build() {
@@ -245,9 +260,9 @@ struct Index {
       return this.getString($r('app.string.settings_title'));
     }
     if (this.activeSheet === 'fav') {
-      return '已收藏';
+      return this.getString($r('app.string.sheet_favorites'));
     }
-    return '已下载';
+    return this.getString($r('app.string.sheet_extracted'));
   }
 
   /** 单一半模态容器：按 activeSheet 切换内容，天然互斥 */
@@ -271,35 +286,53 @@ struct Index {
   favoritesSheetBuilder() {
     Column({ space: 8 }) {
       if (this.favItems.length === 0) {
-        Text('暂无收藏').fontSize(13).fontColor($r('app.color.text_secondary')).margin({ top: 24 })
+        Text($r('app.string.no_favorites')).fontSize(13).fontColor($r('app.color.text_secondary')).margin({ top: 24 })
       }
       List({ space: 8 }) {
         ForEach(this.favItems, (it: AudioItem) => {
           ListItem() {
-            Row({ space: 8 }) {
-              Button() {
-                SymbolGlyph($r('sys.symbol.play_fill')).fontSize(14).fontColor([$r('app.color.text_on_accent')])
+            Column({ space: 2 }) {
+              Text(it.fileName).fontSize(15)
+              Row({ space: 8 }) {
+                Text(CATEGORY_NAMES[it.category]).fontSize(12).fontColor($r('app.color.accent_blue'))
+                if (it.subCategory.length > 0) {
+                  Text(it.subCategory).fontSize(12).fontColor($r('app.color.text_secondary'))
+                }
+                if (it.sceneTag.length > 0) {
+                  Text(it.sceneTag).fontSize(12).fontColor($r('app.color.text_secondary'))
+                }
+                if (it.text.length > 0) {
+                  Text($r('app.string.recognized_tag')).fontSize(12).fontColor($r('app.color.ok'))
+                }
+                Text(this.fmtSize(it.size)).fontSize(12).fontColor($r('app.color.text_secondary'))
+                if (it.durationSec > 0) {
+                  Text(this.fmtDuration(it.durationSec)).fontSize(12).fontColor($r('app.color.text_secondary'))
+                }
               }
-                .type(ButtonType.Circle)
-                .width(32)
-                .height(32)
-                .backgroundColor($r('app.color.accent_blue'))
-                .onClick(() => {
-                  this.playItem(it);
-                })
-              Text(it.fileName).fontSize(14).layoutWeight(1).maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-              Button() {
-                SymbolGlyph($r('sys.symbol.trash')).fontSize(14).fontColor([$r('app.color.text_secondary')])
+              if (it.text.length > 0) {
+                Text(it.text).fontSize(13).fontColor($r('app.color.text_secondary')).maxLines(2)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
               }
-                .type(ButtonType.Circle)
-                .width(32)
-                .height(32)
-                .backgroundColor($r('app.color.icon_bg'))
-                .onClick(() => {
-                  this.removeFavorite(it);
-                })
-            }.width('100%')
+              Row() {
+                Blank()
+                Button($r('app.string.unfavorite_btn'))
+                  .fontSize(12)
+                  .fontColor($r('app.color.text_secondary'))
+                  .backgroundColor($r('app.color.icon_bg'))
+                  .onClick(() => {
+                    this.removeFavorite(it);
+                  })
+              }
+              .width('100%')
+            }
+            .alignItems(HorizontalAlign.Start)
+            .width('100%')
+            .padding(12)
+            .borderRadius(12)
+            .backgroundColor(this.nowPlayingTitle === it.fileName ? $r('app.color.icon_bg') : $r('app.color.page_background'))
+            .onClick(() => {
+              this.playItem(it);
+            })
           }
         }, (it: AudioItem) => `${it.root}|${it.relPath}`)
       }
@@ -316,25 +349,42 @@ struct Index {
   extractedSheetBuilder() {
     Column({ space: 8 }) {
       if (this.extractedItems.length === 0) {
-        Text('暂无下载').fontSize(13).fontColor($r('app.color.text_secondary')).margin({ top: 24 })
+        Text($r('app.string.no_downloads')).fontSize(13).fontColor($r('app.color.text_secondary')).margin({ top: 24 })
       }
       List({ space: 8 }) {
         ForEach(this.extractedItems, (it: AudioItem) => {
           ListItem() {
-            Row({ space: 8 }) {
-              Button() {
-                SymbolGlyph($r('sys.symbol.play_fill')).fontSize(14).fontColor([$r('app.color.text_on_accent')])
+            Column({ space: 2 }) {
+              Text(it.fileName).fontSize(15)
+              Row({ space: 8 }) {
+                Text(CATEGORY_NAMES[it.category]).fontSize(12).fontColor($r('app.color.accent_blue'))
+                if (it.subCategory.length > 0) {
+                  Text(it.subCategory).fontSize(12).fontColor($r('app.color.text_secondary'))
+                }
+                if (it.sceneTag.length > 0) {
+                  Text(it.sceneTag).fontSize(12).fontColor($r('app.color.text_secondary'))
+                }
+                if (it.text.length > 0) {
+                  Text($r('app.string.recognized_tag')).fontSize(12).fontColor($r('app.color.ok'))
+                }
+                Text(this.fmtSize(it.size)).fontSize(12).fontColor($r('app.color.text_secondary'))
+                if (it.durationSec > 0) {
+                  Text(this.fmtDuration(it.durationSec)).fontSize(12).fontColor($r('app.color.text_secondary'))
+                }
               }
-                .type(ButtonType.Circle)
-                .width(32)
-                .height(32)
-                .backgroundColor($r('app.color.accent_blue'))
-                .onClick(() => {
-                  this.playItem(it);
-                })
-              Text(it.fileName).fontSize(14).layoutWeight(1).maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-            }.width('100%')
+              if (it.text.length > 0) {
+                Text(it.text).fontSize(13).fontColor($r('app.color.text_secondary')).maxLines(2)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+              }
+            }
+            .alignItems(HorizontalAlign.Start)
+            .width('100%')
+            .padding(12)
+            .borderRadius(12)
+            .backgroundColor(this.nowPlayingTitle === it.fileName ? $r('app.color.icon_bg') : $r('app.color.page_background'))
+            .onClick(() => {
+              this.playItem(it);
+            })
           }
         }, (it: AudioItem) => `${it.root}|${it.relPath}`)
       }
