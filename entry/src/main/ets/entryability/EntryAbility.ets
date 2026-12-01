@@ -62,6 +62,8 @@ export default class EntryAbility extends UIAbility {
 
   onForeground(): void {
     hilog.info(DOMAIN, 'dfaudio', '%{public}s', 'Ability onForeground');
+    // 广播回到前台：概览页据此触发启动/回前台的下载补扫（热启动不会重走 aboutToAppear）
+    AppStorage.setOrCreate<number>('foregroundTick', Date.now());
   }
 
   onBackground(): void {

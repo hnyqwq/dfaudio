@@ -1,4 +1,5 @@
 import { preferences } from '@kit.ArkData';
+import { fileIo as fs } from '@kit.CoreFileKit';
 import { IndexDb } from '../core/data/IndexDb';
 import { Scanner, ScanRoot, ScanProgress, ScanStats } from '../core/services/Scanner';
 import { DEFAULT_SERVER_BASE } from './RemoteCatalog';
@@ -29,6 +30,8 @@ export class AppState {
       AppStorage.setOrCreate<number>('skipThresholdSec', 0.35);
     }
     AppState.ready = true;
+    // 广播数据库就绪：页面据此触发下载补扫（页面 aboutToAppear 可能早于建库完成）
+    AppStorage.setOrCreate<number>('dbReadyTick', Date.now());
     AppStorage.setOrCreate<string>('logText', '暂无日志');
     AppState.log('索引库已就绪（WAL）');
   }
@@ -92,10 +95,26 @@ export class AppState {
 
   static async scanSandbox(context: Context): Promise<void> {
     const root = `${context.filesDir}/audio`;
-    const roots: ScanRoot[] = [
+    // 只扫描实际存在的目录：zip 下载流程不产生 audio/Media、audio/Localized，
+    // 目录不存在时静默跳过，避免刷"目录不可读"误导
+    const candidates: ScanRoot[] = [
       AppState.makeRoot('Media', `${root}/Media`),
       AppState.makeRoot('Localized', `${root}/Localized`),
     ];
+    const roots: ScanRoot[] = [];
+    for (const r of candidates) {
+      try {
+        if (fs.accessSync(r.dirPath)) {
+          roots.push(r);
+        }
+      } catch (e) {
+        // 目录不存在，跳过
+      }
+    }
+    if (roots.length === 0) {
+      AppState.log('[扫描] 沙箱 audio 目录为空（数据走 zip 下载入库，无需目录扫描）');
+      return;
+    }
     const presetId = AppStorage.get<string>('presetId') ?? 'df';
     const scanner = new Scanner(AppState.db, presetId);
     const noopProgress = (p: ScanProgress): void => {};

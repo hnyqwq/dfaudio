@@ -82,7 +82,7 @@ export class IndexDb {
           (Path, Root, RelPath, FileName, Size, Mtime, Category, SubCategory, Operator,
            EventTag, MapTag, SideTag, SkinTag, SceneTag, DurationSec, SampleRate, Channels,
            Status, Text, SegmentsJson, UpdatedAt)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,
           COALESCE((SELECT Status FROM ${TABLE} WHERE Path=?),0),
           COALESCE((SELECT Text FROM ${TABLE} WHERE Path=?),''),
           COALESCE((SELECT SegmentsJson FROM ${TABLE} WHERE Path=?),''),?)`;
@@ -94,9 +94,13 @@ export class IndexDb {
           it.path, it.path, it.path, now,
         ]);
       }
-      await s.executeSql('COMMIT');
+      await s.commit();
     } catch (e) {
-      await s.executeSql('ROLLBACK');
+      try {
+        s.rollBack();
+      } catch (re) {
+        // 回滚失败不再掩盖原始错误
+      }
       throw new Error(String(e));
     }
   }

@@ -251,6 +251,84 @@ export class RemoteCatalog {
     }
   }
 
+  /**
+   * 批量下载：一次性把全部任务提交给系统下载代理（background: true，退后台后由系统自行排队下载），
+   * 全部落盘或失败后 resolve，返回失败文件名列表。进度回调为全部任务的累计字节。
+   */
+  static async downloadAll(context: common.UIAbilityContext, items: RemoteItem[], destDir: string,
+                           onProgress: ((received: number, total: number) => void) | null): Promise<string[]> {
+    try {
+      if (!fs.accessSync(destDir)) {
+        fs.mkdirSync(destDir);
+      }
+    } catch (e) {
+      // 目录已存在
+    }
+    const receivedMap = new Map<string, number>();
+    const totalMap = new Map<string, number>();
+    const report = () => {
+      if (onProgress === null) return;
+      let received = 0;
+      let total = 0;
+      totalMap.forEach((t: number, name: string) => {
+        total += t;
+        received += receivedMap.get(name) ?? 0;
+      });
+      onProgress(received, total);
+    };
+    const failed: string[] = [];
+    const jobs: Promise<void>[] = [];
+    for (const item of items) {
+      const dest = `${destDir}/${item.name}`;
+      // DownloadConfig 不支持 overwrite，先清掉残留
+      try {
+        if (fs.accessSync(dest)) {
+          fs.unlinkSync(dest);
+        }
+      } catch (e) {
+        // 文件不存在
+      }
+      let task: request.DownloadTask;
+      try {
+        task = await request.downloadFile(context, {
+          url: item.url,
+          filePath: dest,
+          background: true,
+        });
+      } catch (e) {
+        // 部分设备/场景不支持后台下载（Capability not support），退回前台会话下载
+        try {
+          task = await request.downloadFile(context, {
+            url: item.url,
+            filePath: dest,
+            background: false,
+          });
+        } catch (err) {
+          failed.push(item.name);
+          continue;
+        }
+      }
+      receivedMap.set(item.name, 0);
+      totalMap.set(item.name, 0);
+      const name = item.name;
+      task.on('progress', (received: number, total: number) => {
+        receivedMap.set(name, received);
+        totalMap.set(name, total);
+        report();
+      });
+      jobs.push(new Promise<void>((resolve) => {
+        task.on('complete', () => resolve());
+        task.on('fail', (err: number) => {
+          failed.push(name);
+          resolve();
+        });
+      }));
+    }
+    await Promise.all(jobs);
+    report();
+    return failed;
+  }
+
   /** 下载到沙箱目标目录，返回落盘路径 */
   static async download(context: common.UIAbilityContext, url: string,
                         destDir: string, name: string,

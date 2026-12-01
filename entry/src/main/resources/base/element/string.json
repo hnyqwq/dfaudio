@@ -90,7 +90,7 @@
     },
     {
       "name": "sample_zips_desc",
-      "value": "从服务器检测识别结果与分卷"
+      "value": "从服务器检测识别结果与分卷，下载后自动扫描归类入库，退后台也能继续下载"
     },
     {
       "name": "group_voice",

@@ -6,6 +6,7 @@ import { TranscriptImporter } from '../services/TranscriptImporter';
 import { TranscriptFile, TranscriptImportPlan } from '../core/services/TranscriptTransfer';
 import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 
 /** 分卷分组：按 voice / music / other 归类 */
 export class ZipGroupData {
@@ -31,6 +32,22 @@ export struct OverviewPage {
   @State downloadPct: number = -1;
   @State zipGroups: ZipGroupData[] = [];
   @State downloadedNames: string[] = [];
+  @StorageProp('foregroundTick') @Watch('onForegroundTick') foregroundTick: number = 0;
+  @StorageProp('dbReadyTick') @Watch('onDbReady') dbReadyTick: number = 0;
+
+  /** 回到前台（含热启动）时触发下载补扫 */
+  onForegroundTick(): void {
+    if (this.foregroundTick > 0) {
+      this.rescanPending();
+    }
+  }
+
+  /** 数据库建好（可能晚于页面加载）后触发下载补扫 */
+  onDbReady(): void {
+    if (this.dbReadyTick > 0) {
+      this.rescanPending();
+    }
+  }
 
   /** 刷新已下载分卷名单（files/zips 下已有文件） */
   refreshDownloaded(): void {
@@ -41,6 +58,14 @@ export struct OverviewPage {
       const items: string[] = fs.listFileSync(`${ctx.filesDir}/zips`);
       for (const n of items) {
         names.push(n);
+      }
+      // 识别结果已拉取过（缓存落盘）也标记为已下载
+      try {
+        if (fs.accessSync(`${ctx.cacheDir}/transcripts-server.json`)) {
+          names.push('transcripts.json');
+        }
+      } catch (e) {
+        // 未下载过
       }
       this.downloadedNames = names;
     } catch (e) {
@@ -74,6 +99,47 @@ export struct OverviewPage {
 
   async aboutToAppear() {
     await this.refresh();
+    await this.rescanPending();
+  }
+
+  /**
+   * 启动补扫：后台下载完成的 zip 落盘后，应用可能已被挂起/退出，入库未执行。
+   * 启动时扫描 zips 目录下全部分卷（Scanner 按 (FileName,Size) 去重，已入库自动跳过）。
+   */
+  async rescanPending(): Promise<void> {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx === undefined || !AppState.ready || this.scanning) return;
+    let names: string[] = [];
+    try {
+      const items: string[] = fs.listFileSync(`${ctx.filesDir}/zips`);
+      names = items.filter(n => n.toLowerCase().endsWith('.zip'));
+    } catch (e) {
+      return; // 目录不存在，从未下载过
+    }
+    if (names.length === 0) return;
+    hilog.info(0x0000, 'dfaudio', 'rescanPending: %{public}d zip(s) on disk, start', names.length);
+    this.scanning = true;
+    try {
+      const presetId = AppStorage.get<string>('presetId') ?? 'df';
+      const scanner = new Scanner(AppState.db, presetId);
+      let i = 0;
+      for (const name of names) {
+        i++;
+        this.partsStatus = this.getStrFmt($r('app.string.part_status'), i, names.length, name);
+        try {
+          await ZipImporter.scanZipPath(ctx, `${ctx.filesDir}/zips/${name}`, scanner);
+        } catch (e) {
+          AppState.log(`[parts] scan failed, skip: ${name} (${String(e)})`);
+        }
+      }
+      this.partsStatus = '';
+      this.refreshDownloaded();
+      await this.refresh();
+      // 广播索引更新：分区页等据此重新查询
+      AppStorage.setOrCreate<number>('indexUpdatedTick', Date.now());
+    } finally {
+      this.scanning = false;
+    }
   }
 
   async refresh() {
@@ -232,7 +298,7 @@ export struct OverviewPage {
     }
   }
 
-  /** 开始下载：顺序下载列表中的每一项并扫描入库 */
+  /** 开始下载：先把全部任务一次性提交给系统下载代理（退后台也能排队下载），再逐个扫描入库 */
   async downloadPending(): Promise<void> {
     const ctx = AppStorage.get<common.UIAbilityContext>('context');
     if (ctx === undefined || this.pendingParts.length === 0) return;
@@ -240,21 +306,45 @@ export struct OverviewPage {
     try {
       const presetId = AppStorage.get<string>('presetId') ?? 'df';
       const scanner = new Scanner(AppState.db, presetId);
-      let i = 0;
+      const transcriptItem = this.pendingParts.find(p => p.name === 'transcripts.json') ?? null;
+      const zips = this.pendingParts.filter(p => p.name !== 'transcripts.json');
       let transcriptFile: TranscriptFile | null = null;
       let transcriptPlan: TranscriptImportPlan | null = null;
-      for (const item of this.pendingParts) {
+
+      // 分卷：一次性全部提交给系统下载代理，退后台后系统继续排队下载
+      if (zips.length > 0) {
+        this.partsStatus = this.getStrFmt($r('app.string.part_status'), 1, this.pendingParts.length, zips[0].name);
+        const failed = await RemoteCatalog.downloadAll(ctx, zips, `${ctx.filesDir}/zips`,
+          (received: number, total: number) => {
+            if (total > 0) {
+              this.downloadPct = Math.floor(received * 100 / total);
+            }
+          });
+        for (const name of failed) {
+          AppState.log(`[parts] download failed, skip: ${name}`);
+        }
+      }
+
+      // 下载齐后逐个扫描入库（应用退后台被挂起时暂停，回前台自动续）
+      let i = 0;
+      for (const item of zips) {
         i++;
-        this.partsStatus = this.getStrFmt($r('app.string.part_status'), i, this.pendingParts.length, item.name);
-        if (item.name === 'transcripts.json') {
-          // 识别结果：小文件直接 HTTP 拉取（不走下载代理），解析预演后弹确认写库
-          let path = '';
-          try {
-            path = await RemoteCatalog.fetchToFile(item.url, `${ctx.cacheDir}/transcripts-server.json`);
-          } catch (e) {
-            AppState.log(`[transcripts] 下载失败: ${String(e)}`);
-            continue;
-          }
+        this.partsStatus = this.getStrFmt($r('app.string.part_status'), i, zips.length, item.name);
+        try {
+          await ZipImporter.scanZipPath(ctx, `${ctx.filesDir}/zips/${item.name}`, scanner);
+        } catch (e) {
+          AppState.log(`[parts] scan failed, skip: ${item.name} (${String(e)})`);
+        }
+      }
+      this.partsStatus = this.getStr($r('app.string.parts_done'));
+      this.refreshDownloaded();
+      await this.refresh();
+
+      // 识别结果：小文件直接 HTTP 拉取（不走下载代理）。必须在分卷入库之后预演，
+      // 否则库里还没有文件条目，会全部未命中
+      if (transcriptItem !== null) {
+        try {
+          const path = await RemoteCatalog.fetchToFile(transcriptItem.url, `${ctx.cacheDir}/transcripts-server.json`);
           try {
             const picked = await TranscriptImporter.planFromPath(ctx, path);
             if (picked !== null) {
@@ -264,25 +354,10 @@ export struct OverviewPage {
           } catch (e) {
             AppState.log(`[transcripts] 解析预演失败: ${String(e)}`);
           }
-          continue;
-        }
-        let zipPath = '';
-        try {
-          zipPath = await RemoteCatalog.download(ctx, item.url, `${ctx.filesDir}/zips`, item.name,
-            (received: number, total: number) => {
-              if (total > 0) {
-                this.downloadPct = Math.floor(received * 100 / total);
-              }
-            });
         } catch (e) {
-          AppState.log(`[parts] download failed, skip: ${item.name}`);
-          continue;
+          AppState.log(`[transcripts] 下载失败: ${String(e)}`);
         }
-        await ZipImporter.scanZipPath(ctx, zipPath, scanner);
       }
-      this.partsStatus = this.getStr($r('app.string.parts_done'));
-      this.refreshDownloaded();
-      await this.refresh();
       if (transcriptFile !== null && transcriptPlan !== null) {
         // 预演成功即直接写库（不再弹确认），写完刷新，分区里立即可见
         if (transcriptPlan.willChange > 0 || transcriptPlan.matched > 0) {
@@ -303,6 +378,8 @@ export struct OverviewPage {
       this.partsProgress = -1;
       this.downloadPct = -1;
       this.scanning = false;
+      // 广播索引更新：分区页等据此重新查询
+      AppStorage.setOrCreate<number>('indexUpdatedTick', Date.now());
     }
   }
 
@@ -465,7 +542,15 @@ export struct OverviewPage {
                         .selectedColor($r('app.color.accent_blue'))
                         .width(20)
                         .height(20)
+                        .onChange((value: boolean) => {
+                          if (value !== this.isSel(z)) {
+                            this.toggleItem(z);
+                          }
+                        })
                       Text(z.name).fontSize(14).layoutWeight(1)
+                        .onClick(() => {
+                          this.toggleItem(z);
+                        })
                       if (this.isDownloaded(z)) {
                         Text(this.getStr($r('app.string.downloaded')))
                           .fontSize(12)
@@ -474,9 +559,6 @@ export struct OverviewPage {
                       Text(this.fmtSizeFor(g.cat, z.sizeMb)).fontSize(12).fontColor($r('app.color.text_secondary'))
                     }
                     .width('100%')
-                    .onClick(() => {
-                      this.toggleItem(z);
-                    })
                   }, (z: RemoteItem) => z.url)
                 }
                 .width('100%')

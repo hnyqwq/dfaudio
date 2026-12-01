@@ -90,7 +90,7 @@
     },
     {
       "name": "sample_zips_desc",
-      "value": "Detect preset transcripts, sample archives and split parts on the server"
+      "value": "Detect transcripts and split parts on the server; downloads auto-scan into the index and continue in the background"
     },
     {
       "name": "group_voice",

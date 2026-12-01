@@ -45,6 +45,10 @@
       "value": "#0071E3"
     },
     {
+      "name": "text_on_accent",
+      "value": "#FFFFFF"
+    },
+    {
       "name": "error_red",
       "value": "#B00020"
     },
