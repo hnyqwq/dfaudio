@@ -36,6 +36,7 @@ export struct BrowsePage {
   @State selCategory: number = -1;
   @State subCategory: string = '';
   @State subCats: string[] = [];
+  @State favItems: AudioItem[] = [];
   @State sortBy: string = 'name';
   @State sortDesc: boolean = false;
   @State sortIndex: number = 0;
@@ -49,19 +50,67 @@ export struct BrowsePage {
 
   aboutToAppear(): void {
     this.refreshSubCats();
+    this.refreshFavorites();
     this.load();
   }
 
   /** 数据库就绪（补扫完成）后自动刷新列表 */
   onDbReady(): void {
     this.refreshSubCats();
+    this.refreshFavorites();
     this.load();
   }
 
   /** 扫描/下载入库完成后自动刷新列表 */
   onIndexUpdated(): void {
     this.refreshSubCats();
+    this.refreshFavorites();
     this.load();
+  }
+
+  /** 从 kv 加载已收藏条目 */
+  async refreshFavorites(): Promise<void> {
+    if (!AppState.ready) return;
+    try {
+      this.favItems = JSON.parse(await AppState.db.getKv('favoriteItems')) as AudioItem[];
+    } catch (e) {
+      this.favItems = [];
+    }
+  }
+
+  isFav(it: AudioItem): boolean {
+    return this.favItems.some(f => `${f.root}|${f.relPath}` === `${it.root}|${it.relPath}`);
+  }
+
+  /** 收藏/取消收藏并写回 kv */
+  async toggleFav(it: AudioItem): Promise<void> {
+    if (this.isFav(it)) {
+      this.favItems = this.favItems.filter(f => `${f.root}|${f.relPath}` !== `${it.root}|${it.relPath}`);
+    } else {
+      this.favItems = this.favItems.concat(it);
+    }
+    await AppState.db.setKv('favoriteItems', JSON.stringify(this.favItems));
+  }
+
+  /** 单独提取到 filesDir/extracted，并记入已下载列表 */
+  async extractItem(it: AudioItem): Promise<void> {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx === undefined) return;
+    const path = await PlayService.exportItem(it, ctx);
+    if (path === null) {
+      AppState.log(`[提取] 失败: ${it.fileName}`);
+      return;
+    }
+    try {
+      const arr = JSON.parse(await AppState.db.getKv('extractedItems')) as AudioItem[];
+      if (!arr.some(f => `${f.root}|${f.relPath}` === `${it.root}|${it.relPath}`)) {
+        arr.push(it);
+        await AppState.db.setKv('extractedItems', JSON.stringify(arr));
+      }
+    } catch (e) {
+      // 忽略记录失败
+    }
+    AppState.log(`[提取] 已保存: ${it.fileName}`);
   }
 
   /** 大类切换后刷新子分类候选 */
@@ -273,10 +322,10 @@ export struct BrowsePage {
         .backgroundColor($r('app.color.card_background'))
       }
 
-      // 结果列表（单独滚动，占据剩余空间）
-      Scroll(this.scroller) {
-        Column({ space: 8 }) {
-          ForEach(this.items, (it: AudioItem) => {
+      // 结果列表（单独滚动，占据剩余空间；左滑显示收藏/提取）
+      List({ space: 8, scroller: this.scroller }) {
+        ForEach(this.items, (it: AudioItem) => {
+          ListItem() {
             Column({ space: 2 }) {
               Text(it.fileName).fontSize(15)
               Row({ space: 8 }) {
@@ -313,18 +362,51 @@ export struct BrowsePage {
               await PlayService.play(it, ctx);
               this.playingKey = `${it.root}|${it.relPath}`;
             })
-          }, (it: AudioItem) => it.id.toString())
-        }
-        .width('100%')
-        .padding({ left: 16, right: 16, bottom: 120 })
+          }
+          .swipeAction({ end: this.swipeEnd(it) })
+        }, (it: AudioItem) => it.id.toString())
       }
       .layoutWeight(1)
       .width('100%')
       .scrollBar(BarState.Off)
-      .align(Alignment.Top)
+      .padding({ left: 16, right: 16, bottom: 120 })
     }
     .width('100%')
     .height('100%')
     .padding({ left: 8, right: 8, top: 110 })
+  }
+
+  /** 左滑操作区：收藏 / 单独提取 */
+  @Builder
+  swipeEnd(it: AudioItem) {
+    Row({ space: 8 }) {
+      Button() {
+        SymbolGlyph(this.isFav(it) ? $r('sys.symbol.star_fill') : $r('sys.symbol.star'))
+          .fontSize(16)
+          .fontColor([this.isFav(it) ? $r('app.color.warn') : $r('app.color.text_secondary')])
+      }
+        .type(ButtonType.Circle)
+        .width(40)
+        .height(40)
+        .backgroundColor($r('app.color.icon_bg'))
+        .onClick(() => {
+          this.toggleFav(it);
+        })
+      Button() {
+        SymbolGlyph($r('sys.symbol.arrow_down'))
+          .fontSize(16)
+          .fontColor([$r('app.color.text_on_accent')])
+      }
+        .type(ButtonType.Circle)
+        .width(40)
+        .height(40)
+        .backgroundColor($r('app.color.accent_blue'))
+        .onClick(() => {
+          this.extractItem(it);
+        })
+    }
+    .padding({ left: 8, right: 8 })
+    .height('100%')
+    .alignItems(VerticalAlign.Center)
   }
 }

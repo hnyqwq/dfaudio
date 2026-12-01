@@ -335,6 +335,19 @@ export class IndexDb {
     await s.executeSql(`CREATE TABLE IF NOT EXISTS kv (K TEXT PRIMARY KEY, V TEXT NOT NULL)`);
     await s.executeSql('INSERT OR REPLACE INTO kv (K, V) VALUES (?,?)', [key, value]);
   }
+
+  /** 读取 kv 值（不存在返回空串） */
+  async getKv(key: string): Promise<string> {
+    const s = this.store;
+    if (s === null) return '';
+    const rs = await s.querySql(`SELECT V FROM kv WHERE K=?`, [key]);
+    let v = '';
+    if (rs.goToNextRow()) {
+      v = rs.getString(rs.getColumnIndex('V'));
+    }
+    rs.close();
+    return v;
+  }
 }
 
 export interface BrowseFilter {

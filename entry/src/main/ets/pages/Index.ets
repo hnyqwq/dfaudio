@@ -12,6 +12,9 @@ import { OverviewPage } from '../components/OverviewPage';
 import { BrowsePage } from '../components/BrowsePage';
 import { RecognizePage } from '../components/RecognizePage';
 import { SettingsPanel } from '../components/SettingsPanel';
+import { AppState } from '../services/AppState';
+import { PlayService } from '../services/PlayService';
+import { AudioItem } from '../core/model/AudioItem';
 
 @Entry
 @Component
@@ -20,6 +23,10 @@ struct Index {
   @State tabMaterialType: number = hdsMaterial.MaterialType.ADAPTIVE;
   @State tabMaterialLevel: number = hdsMaterial.MaterialLevel.SMOOTH;
   @State showSettings: boolean = false;
+  @State showFavorites: boolean = false;
+  @State showExtracted: boolean = false;
+  @State favItems: AudioItem[] = [];
+  @State extractedItems: AudioItem[] = [];
   @State symbolOverview: SymbolGlyphModifier = new SymbolGlyphModifier($r('sys.symbol.histogram'));
   @State symbolBrowse: SymbolGlyphModifier = new SymbolGlyphModifier($r('sys.symbol.folder'));
   @State symbolRecognize: SymbolGlyphModifier = new SymbolGlyphModifier($r('sys.symbol.ohos_mic'));
@@ -85,6 +92,40 @@ struct Index {
     }
   }
 
+  private async openSheet(kind: string): Promise<void> {
+    await this.loadSaved();
+    if (kind === 'fav') {
+      this.showFavorites = true;
+    } else {
+      this.showExtracted = true;
+    }
+  }
+
+  private async loadSaved(): Promise<void> {
+    if (!AppState.ready) return;
+    try {
+      this.favItems = JSON.parse(await AppState.db.getKv('favoriteItems')) as AudioItem[];
+    } catch (err) {
+      this.favItems = [];
+    }
+    try {
+      this.extractedItems = JSON.parse(await AppState.db.getKv('extractedItems')) as AudioItem[];
+    } catch (err) {
+      this.extractedItems = [];
+    }
+  }
+
+  private async removeFavorite(it: AudioItem): Promise<void> {
+    this.favItems = this.favItems.filter(f => `${f.root}|${f.relPath}` !== `${it.root}|${it.relPath}`);
+    await AppState.db.setKv('favoriteItems', JSON.stringify(this.favItems));
+  }
+
+  private playItem(it: AudioItem): void {
+    const c = AppStorage.get<common.UIAbilityContext>('context');
+    if (c === undefined) return;
+    PlayService.play(it, c);
+  }
+
   build() {
     HdsNavigation() {
       HdsTabs({ controller: this.tabsController }) {
@@ -127,6 +168,20 @@ struct Index {
         },
         menu: {
           value: [{
+            content: {
+              icon: new SymbolGlyphModifier($r('sys.symbol.star')).fontSize(24).fontColor([$r('app.color.title_text')]),
+              action: (): void => {
+                this.openSheet('fav');
+              }
+            }
+          }, {
+            content: {
+              icon: new SymbolGlyphModifier($r('sys.symbol.download')).fontSize(24).fontColor([$r('app.color.title_text')]),
+              action: (): void => {
+                this.openSheet('extracted');
+              }
+            }
+          }, {
             content: {
               icon: new SymbolGlyphModifier($r('sys.symbol.gearshape')).fontSize(24).fontColor([$r('app.color.title_text')]),
               action: (): void => {
@@ -177,6 +232,28 @@ struct Index {
         this.showSettings = false;
       }
     })
+    .bindSheet(this.showFavorites, this.favoritesSheetBuilder(), {
+      title: { title: '已收藏' },
+      preferType: SheetType.BOTTOM,
+      height: SheetSize.MEDIUM,
+      dragBar: true,
+      showClose: true,
+      backgroundColor: $r('app.color.card_background'),
+      onWillDisappear: () => {
+        this.showFavorites = false;
+      }
+    })
+    .bindSheet(this.showExtracted, this.extractedSheetBuilder(), {
+      title: { title: '已下载' },
+      preferType: SheetType.BOTTOM,
+      height: SheetSize.MEDIUM,
+      dragBar: true,
+      showClose: true,
+      backgroundColor: $r('app.color.card_background'),
+      onWillDisappear: () => {
+        this.showExtracted = false;
+      }
+    })
     .width('100%')
     .height('100%')
   }
@@ -184,5 +261,85 @@ struct Index {
   @Builder
   settingsSheetBuilder() {
     SettingsPanel({ showPanel: $showSettings })
+  }
+
+  @Builder
+  favoritesSheetBuilder() {
+    Column({ space: 8 }) {
+      if (this.favItems.length === 0) {
+        Text('暂无收藏').fontSize(13).fontColor($r('app.color.text_secondary')).margin({ top: 24 })
+      }
+      List({ space: 8 }) {
+        ForEach(this.favItems, (it: AudioItem) => {
+          ListItem() {
+            Row({ space: 8 }) {
+              Button() {
+                SymbolGlyph($r('sys.symbol.play_fill')).fontSize(14).fontColor([$r('app.color.text_on_accent')])
+              }
+                .type(ButtonType.Circle)
+                .width(32)
+                .height(32)
+                .backgroundColor($r('app.color.accent_blue'))
+                .onClick(() => {
+                  this.playItem(it);
+                })
+              Text(it.fileName).fontSize(14).layoutWeight(1).maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+              Button() {
+                SymbolGlyph($r('sys.symbol.trash')).fontSize(14).fontColor([$r('app.color.text_secondary')])
+              }
+                .type(ButtonType.Circle)
+                .width(32)
+                .height(32)
+                .backgroundColor($r('app.color.icon_bg'))
+                .onClick(() => {
+                  this.removeFavorite(it);
+                })
+            }.width('100%')
+          }
+        }, (it: AudioItem) => `${it.root}|${it.relPath}`)
+      }
+      .layoutWeight(1)
+      .width('100%')
+      .scrollBar(BarState.Off)
+    }
+    .width('100%')
+    .height('100%')
+    .padding({ left: 16, right: 16, bottom: 16 })
+  }
+
+  @Builder
+  extractedSheetBuilder() {
+    Column({ space: 8 }) {
+      if (this.extractedItems.length === 0) {
+        Text('暂无下载').fontSize(13).fontColor($r('app.color.text_secondary')).margin({ top: 24 })
+      }
+      List({ space: 8 }) {
+        ForEach(this.extractedItems, (it: AudioItem) => {
+          ListItem() {
+            Row({ space: 8 }) {
+              Button() {
+                SymbolGlyph($r('sys.symbol.play_fill')).fontSize(14).fontColor([$r('app.color.text_on_accent')])
+              }
+                .type(ButtonType.Circle)
+                .width(32)
+                .height(32)
+                .backgroundColor($r('app.color.accent_blue'))
+                .onClick(() => {
+                  this.playItem(it);
+                })
+              Text(it.fileName).fontSize(14).layoutWeight(1).maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            }.width('100%')
+          }
+        }, (it: AudioItem) => `${it.root}|${it.relPath}`)
+      }
+      .layoutWeight(1)
+      .width('100%')
+      .scrollBar(BarState.Off)
+    }
+    .width('100%')
+    .height('100%')
+    .padding({ left: 16, right: 16, bottom: 16 })
   }
 }

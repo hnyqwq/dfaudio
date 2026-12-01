@@ -204,6 +204,27 @@ export class PlayService {
     }
   }
 
+  /** 单独提取：解压/复制音频到 filesDir/extracted，返回落盘路径 */
+  static async exportItem(item: AudioItem, context: common.UIAbilityContext): Promise<string | null> {
+    const src = await PlayService.materialize(item, context);
+    if (src === null) return null;
+    const dir = `${context.filesDir}/extracted`;
+    try {
+      if (!fs.accessSync(dir)) {
+        fs.mkdirSync(dir);
+      }
+    } catch (e) {
+      // 目录已存在
+    }
+    const dest = `${dir}/${item.fileName}`;
+    fs.copyFileSync(src, dest);
+    if (!fs.accessSync(dest) || fs.statSync(dest).size <= 0) {
+      AppState.log(`[提取] 结果为空: ${item.fileName}`);
+      return null;
+    }
+    return dest;
+  }
+
   /** 设置循环模式：0 不循环 / 1 单曲循环 / 2 列表循环 */
   static setLoopMode(mode: number): void {
     PlayService.loopMode = mode;

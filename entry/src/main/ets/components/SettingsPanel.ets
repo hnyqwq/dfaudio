@@ -158,7 +158,7 @@ export struct SettingsPanel {
         Text($r('app.string.settings_server')).fontSize(17).fontWeight(FontWeight.Medium).margin({ top: 16 })
         Text($r('app.string.settings_server_hint'))
           .fontSize(13).fontColor($r('app.color.text_secondary'))
-        TextInput({ placeholder: DEFAULT_SERVER_BASE, text: this.serverBase })
+        TextInput({ placeholder: DEFAULT_SERVER_BASE, text: this.serverBase === DEFAULT_SERVER_BASE ? '' : this.serverBase })
           .onChange((v: string) => {
             AppState.saveServerBase(v);
           })

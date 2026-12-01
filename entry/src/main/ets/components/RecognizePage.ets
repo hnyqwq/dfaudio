@@ -20,6 +20,7 @@ export struct RecognizePage {
   @State remoteModels: RemoteItem[] = [];
   @State checked: boolean = false;
   @State downloadPct: number = -1;
+  @State downloadingUrl: string = '';
 
   getStr(res: Resource): string {
     const ctx = AppStorage.get<common.UIAbilityContext>('context');
@@ -54,6 +55,7 @@ export struct RecognizePage {
   async downloadModel(item: RemoteItem): Promise<void> {
     const ctx = AppStorage.get<common.UIAbilityContext>('context');
     if (ctx === undefined) return;
+    this.downloadingUrl = item.url;
     this.downloadPct = 0;
     try {
       const dest = await RemoteCatalog.download(ctx, item.url, `${ctx.filesDir}/models`, item.name,
@@ -66,6 +68,7 @@ export struct RecognizePage {
       AppState.log(`[recognize] download failed: ${String(e)}`);
     } finally {
       this.downloadPct = -1;
+      this.downloadingUrl = '';
     }
   }
 
@@ -158,10 +161,10 @@ export struct RecognizePage {
                   }
                   .alignItems(HorizontalAlign.Start)
                   .layoutWeight(1)
-                  Button(this.downloadPct >= 0
+                  Button(this.downloadingUrl === m.url
                     ? this.getStrFmt($r('app.string.download_progress'), this.downloadPct)
                     : $r('app.string.download'))
-                    .enabled(this.downloadPct < 0)
+                    .enabled(this.downloadingUrl !== m.url)
                     .onClick(() => {
                       this.downloadModel(m);
                     })
@@ -256,6 +259,58 @@ export struct RecognizePage {
           .scrollBar(BarState.Auto)
           .backgroundColor($r('app.color.card_background'))
           .borderRadius(10)
+        }
+        .alignItems(HorizontalAlign.Start)
+        .width('100%')
+        .padding(16)
+        .borderRadius(16)
+        .backgroundColor($r('app.color.page_background'))
+
+        // 开源信息卡
+        Column({ space: 6 }) {
+          Row({ space: 6 }) {
+            Text('星河星语开源代码：')
+              .fontSize(12)
+              .fontColor($r('app.color.text_secondary'))
+            Text('GitHub')
+              .fontSize(12)
+              .fontColor($r('app.color.accent_blue'))
+              .onClick(() => {
+                this.openUrl('https://github.com/hnyqwq/dfaudio');
+              })
+            Text('|').fontSize(12).fontColor($r('app.color.divider'))
+            Text('Gitee')
+              .fontSize(12)
+              .fontColor($r('app.color.accent_blue'))
+              .onClick(() => {
+                this.openUrl('https://gitee.com/hnyqwq/dfaudio');
+              })
+            Text('|').fontSize(12).fontColor($r('app.color.divider'))
+            Text('GitCode')
+              .fontSize(12)
+              .fontColor($r('app.color.accent_blue'))
+              .onClick(() => {
+                this.openUrl('https://gitcode.com/hnyqwq/dfaudio');
+              })
+          }
+          .width('100%')
+
+          Row({ space: 6 }) {
+            Text('原项目：')
+              .fontSize(12)
+              .fontColor($r('app.color.text_secondary'))
+            Text('pufferpan/DFAudioStudio')
+              .fontSize(12)
+              .fontColor($r('app.color.accent_blue'))
+              .onClick(() => {
+                this.openUrl('https://github.com/pufferpan/DFAudioStudio');
+              })
+          }
+          .width('100%')
+
+          Text('本项目遵循原项目 DFAudioStudio 的 MIT 协议开源，感谢原作者 pufferpan 的贡献。本仓库自身的源码同样以 MIT 协议发布。第三方组件：whisper.cpp（MIT）、SoundTouch（LGPL，若后续引入变速变调功能）等，各自遵循其原始协议。')
+            .fontSize(11)
+            .fontColor($r('app.color.text_secondary'))
         }
         .alignItems(HorizontalAlign.Start)
         .width('100%')
