@@ -7,6 +7,16 @@ import { DEFAULT_SERVER_BASE } from '../services/RemoteCatalog';
 /** 可选识别语言（Whisper 语言代码） */
 const LANG_CODES: string[] = ['auto', 'zh', 'en', 'ja'];
 
+/** 分卷条目：文件名 + 大小（MB） */
+class ZipEntryInfo {
+  name: string = '';
+  sizeMb: number = 0;
+  constructor(name: string, sizeMb: number) {
+    this.name = name;
+    this.sizeMb = sizeMb;
+  }
+}
+
 @Component
 export struct SettingsPanel {
   @Link showPanel: boolean;
@@ -18,6 +28,7 @@ export struct SettingsPanel {
   @State modelsSizeMb: number = 0;
   @State extractedSizeMb: number = 0;
   @State cleaning: boolean = false;
+  @State zipEntries: ZipEntryInfo[] = [];
 
   aboutToAppear(): void {
     this.refreshStorage();
@@ -60,6 +71,44 @@ export struct SettingsPanel {
     this.zipsSizeMb = this.dirSizeMb(`${ctx.filesDir}/zips`);
     this.modelsSizeMb = this.dirSizeMb(`${ctx.filesDir}/models`);
     this.extractedSizeMb = this.dirSizeMb(`${ctx.filesDir}/extracted`);
+    this.zipEntries = this.listZipEntries(ctx);
+  }
+
+  /** 列出每个分卷文件（名字 + 大小） */
+  private listZipEntries(ctx: common.UIAbilityContext): ZipEntryInfo[] {
+    const out: ZipEntryInfo[] = [];
+    try {
+      const names: string[] = fs.listFileSync(`${ctx.filesDir}/zips`);
+      for (const n of names) {
+        let sizeMb = 0;
+        try {
+          sizeMb = Math.round(fs.statSync(`${ctx.filesDir}/zips/${n}`).size / 1024 / 1024 * 10) / 10;
+        } catch (e) {
+          // 单个文件读取失败忽略
+        }
+        out.push(new ZipEntryInfo(n, sizeMb));
+      }
+    } catch (e) {
+      // 目录不存在
+    }
+    return out;
+  }
+
+  /** 删除单个分卷文件并同步清理入库条目 */
+  cleanZipFile(name: string): void {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx === undefined) return;
+    try {
+      fs.unlinkSync(`${ctx.filesDir}/zips/${name}`);
+    } catch (e) {
+      // 文件可能已不存在
+    }
+    try {
+      AppState.db.deleteByRoot(name);
+    } catch (e) {
+      // 数据库未就绪等
+    }
+    this.refreshStorage();
   }
 
   /** 可选识别语言（Whisper 语言代码） */
@@ -212,10 +261,11 @@ export struct SettingsPanel {
         Row({ space: 8 }) {
           Text($r('app.string.storage_zips')).fontSize(14).layoutWeight(1)
           Text(`${this.zipsSizeMb}MB`).fontSize(14).fontColor($r('app.color.text_secondary'))
-          Button($r('app.string.storage_clean'))
+          Button($r('app.string.clean_zips_btn'))
             .fontSize(12)
             .fontColor($r('app.color.error_red'))
             .backgroundColor($r('app.color.card_background'))
+            .border({ width: 1, color: $r('app.color.error_red') })
             .padding({ left: 10, right: 10 })
             .height(26)
             .enabled(this.zipsSizeMb > 0 && !this.cleaning)
@@ -227,13 +277,40 @@ export struct SettingsPanel {
         }
         .width('100%')
 
+        ForEach(this.zipEntries, (z: ZipEntryInfo) => {
+          Row({ space: 8 }) {
+            Text(z.name)
+              .fontSize(13)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.MARQUEE })
+              .layoutWeight(1)
+              .padding({ left: 16 })
+            Text(`${z.sizeMb}MB`).fontSize(13).fontColor($r('app.color.text_secondary'))
+            Button() {
+              SymbolGlyph($r('sys.symbol.trash')).fontSize(14).fontColor([$r('app.color.error_red')])
+            }
+              .type(ButtonType.Circle)
+              .width(26)
+              .height(26)
+              .backgroundColor($r('app.color.card_background'))
+              .border({ width: 1, color: $r('app.color.error_red') })
+              .onClick(() => {
+                this.confirmClean(z.name, () => {
+                  this.cleanZipFile(z.name);
+                });
+              })
+          }
+          .width('100%')
+        }, (z: ZipEntryInfo) => z.name)
+
         Row({ space: 8 }) {
           Text($r('app.string.storage_models')).fontSize(14).layoutWeight(1)
           Text(`${this.modelsSizeMb}MB`).fontSize(14).fontColor($r('app.color.text_secondary'))
-          Button($r('app.string.storage_clean'))
+          Button($r('app.string.clean_models_btn'))
             .fontSize(12)
             .fontColor($r('app.color.error_red'))
             .backgroundColor($r('app.color.card_background'))
+            .border({ width: 1, color: $r('app.color.error_red') })
             .padding({ left: 10, right: 10 })
             .height(26)
             .enabled(this.modelsSizeMb > 0 && !this.cleaning)
@@ -248,10 +325,11 @@ export struct SettingsPanel {
         Row({ space: 8 }) {
           Text($r('app.string.storage_extracted')).fontSize(14).layoutWeight(1)
           Text(`${this.extractedSizeMb}MB`).fontSize(14).fontColor($r('app.color.text_secondary'))
-          Button($r('app.string.storage_clean'))
+          Button($r('app.string.clean_extracted_btn'))
             .fontSize(12)
             .fontColor($r('app.color.error_red'))
             .backgroundColor($r('app.color.card_background'))
+            .border({ width: 1, color: $r('app.color.error_red') })
             .padding({ left: 10, right: 10 })
             .height(26)
             .enabled(this.extractedSizeMb > 0 && !this.cleaning)
@@ -267,6 +345,7 @@ export struct SettingsPanel {
           .width('100%')
           .fontColor($r('app.color.error_red'))
           .backgroundColor($r('app.color.card_background'))
+          .border({ width: 1, color: $r('app.color.error_red') })
           .enabled((this.zipsSizeMb > 0 || this.modelsSizeMb > 0 || this.extractedSizeMb > 0) && !this.cleaning)
           .onClick(() => {
             this.confirmClean(this.getStr($r('app.string.storage_confirm_msg')), () => {

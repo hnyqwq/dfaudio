@@ -3,6 +3,7 @@ import { PlayService } from '../services/PlayService';
 import { AudioItem, CATEGORY_NAMES } from '../core/model/AudioItem';
 import { BrowseFilter } from '../core/data/IndexDb';
 import { common } from '@kit.AbilityKit';
+import { fileIo as fs } from '@kit.CoreFileKit';
 
 /** 分类筛选选项：-1 = 全部 */
 class CatOption {
@@ -40,6 +41,7 @@ export struct BrowsePage {
   @State subCategory: string = '';
   @State subCats: string[] = [];
   @State favItems: AudioItem[] = [];
+  @State availableZips: string[] = [];
   @State sortBy: string = 'name';
   @State sortDesc: boolean = false;
   @State sortIndex: number = 0;
@@ -142,6 +144,15 @@ export struct BrowsePage {
     if (!AppState.ready) return;
     this.loading = true;
     try {
+      // 刷新当前落盘的分卷名单：提取按钮按此判断可否点击
+      const ctx0 = AppStorage.get<common.UIAbilityContext>('context');
+      if (ctx0 !== undefined) {
+        try {
+          this.availableZips = fs.listFileSync(`${ctx0.filesDir}/zips`);
+        } catch (e) {
+          this.availableZips = [];
+        }
+      }
       const filter: BrowseFilter = {
         category: this.selCategory >= 0 ? this.selCategory : null,
         tag: null,
@@ -456,6 +467,9 @@ export struct BrowsePage {
         .width(40)
         .height(40)
         .backgroundColor($r('app.color.ok'))
+        // 对应分卷已删除（或不存在）时不可提取
+        .enabled(this.availableZips.includes(it.root))
+        .opacity(this.availableZips.includes(it.root) ? 1 : 0.4)
         .onClick(() => {
           this.extractItem(it);
         })

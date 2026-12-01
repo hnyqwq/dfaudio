@@ -485,10 +485,6 @@
       "value": "Downloaded"
     },
     {
-      "name": "unfavorite_btn",
-      "value": "Unfavorite"
-    },
-    {
       "name": "no_favorites",
       "value": "Nothing favorited yet"
     },
@@ -511,6 +507,22 @@
     {
       "name": "storage_clean_all",
       "value": "Delete all"
+    },
+    {
+      "name": "clean_zips_btn",
+      "value": "Clear zips"
+    },
+    {
+      "name": "clean_models_btn",
+      "value": "Clear models"
+    },
+    {
+      "name": "clean_extracted_btn",
+      "value": "Clear extracted"
+    },
+    {
+      "name": "extracted_hint",
+      "value": "Downloaded = audio extracted from the zip parts during playback; they stay playable even if the zip is deleted."
     },
     {
       "name": "opensource_repo_label",

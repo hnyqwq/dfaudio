@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { fileIo as fs } from '@kit.CoreFileKit';
 import { LengthMetrics, SymbolGlyphModifier } from '@kit.ArkUI';
 import {
   HdsNavigation,
@@ -140,6 +141,52 @@ struct Index {
       return `${(bytes / 1048576).toFixed(1)} MB`;
     }
     return `${Math.ceil(bytes / 1024)} KB`;
+  }
+
+  /** 左滑：取消收藏 */
+  private async unfavorite(it: AudioItem): Promise<void> {
+    this.favItems = this.favItems.filter(f => `${f.root}|${f.relPath}` !== `${it.root}|${it.relPath}`);
+    await AppState.db.setKv('favoriteItems', JSON.stringify(this.favItems));
+  }
+
+  /** 左滑：删除已提取的文件并从列表移除 */
+  private async deleteExtracted(it: AudioItem): Promise<void> {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx !== undefined) {
+      try {
+        fs.unlinkSync(`${ctx.filesDir}/extracted/${it.fileName}`);
+      } catch (e) {
+        // 文件可能已不存在
+      }
+    }
+    this.extractedItems = this.extractedItems.filter(f => `${f.root}|${f.relPath}` !== `${it.root}|${it.relPath}`);
+    await AppState.db.setKv('extractedItems', JSON.stringify(this.extractedItems));
+  }
+
+  /** 半模态左滑操作区：收藏=取消收藏，已下载=删除提取文件 */
+  @Builder
+  sheetSwipe(kind: string, it: AudioItem) {
+    Row({ space: 8 }) {
+      Button() {
+        SymbolGlyph(kind === 'fav' ? $r('sys.symbol.star_fill') : $r('sys.symbol.trash'))
+          .fontSize(16)
+          .fontColor([kind === 'fav' ? $r('app.color.star_yellow') : $r('app.color.error_red')])
+      }
+        .type(ButtonType.Circle)
+        .width(40)
+        .height(40)
+        .backgroundColor($r('app.color.icon_bg'))
+        .onClick(() => {
+          if (kind === 'fav') {
+            this.unfavorite(it);
+          } else {
+            this.deleteExtracted(it);
+          }
+        })
+    }
+    .padding({ left: 8, right: 8 })
+    .height('100%')
+    .alignItems(VerticalAlign.Center)
   }
 
   build() {
@@ -313,17 +360,6 @@ struct Index {
                 Text(it.text).fontSize(13).fontColor($r('app.color.text_secondary')).maxLines(2)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
               }
-              Row() {
-                Blank()
-                Button($r('app.string.unfavorite_btn'))
-                  .fontSize(12)
-                  .fontColor($r('app.color.text_secondary'))
-                  .backgroundColor($r('app.color.icon_bg'))
-                  .onClick(() => {
-                    this.removeFavorite(it);
-                  })
-              }
-              .width('100%')
             }
             .alignItems(HorizontalAlign.Start)
             .width('100%')
@@ -334,6 +370,7 @@ struct Index {
               this.playItem(it);
             })
           }
+          .swipeAction({ end: this.sheetSwipe('fav', it) })
         }, (it: AudioItem) => `${it.root}|${it.relPath}`)
       }
       .layoutWeight(1)
@@ -348,6 +385,9 @@ struct Index {
   @Builder
   extractedSheetBuilder() {
     Column({ space: 8 }) {
+      Text($r('app.string.extracted_hint'))
+        .fontSize(12)
+        .fontColor($r('app.color.text_secondary'))
       if (this.extractedItems.length === 0) {
         Text($r('app.string.no_downloads')).fontSize(13).fontColor($r('app.color.text_secondary')).margin({ top: 24 })
       }
@@ -386,6 +426,7 @@ struct Index {
               this.playItem(it);
             })
           }
+          .swipeAction({ end: this.sheetSwipe('extracted', it) })
         }, (it: AudioItem) => `${it.root}|${it.relPath}`)
       }
       .layoutWeight(1)

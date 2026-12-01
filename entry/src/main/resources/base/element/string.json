@@ -485,10 +485,6 @@
       "value": "已下载"
     },
     {
-      "name": "unfavorite_btn",
-      "value": "取消收藏"
-    },
-    {
       "name": "no_favorites",
       "value": "暂无收藏"
     },
@@ -511,6 +507,22 @@
     {
       "name": "storage_clean_all",
       "value": "全部删除"
+    },
+    {
+      "name": "clean_zips_btn",
+      "value": "清空分卷"
+    },
+    {
+      "name": "clean_models_btn",
+      "value": "清空模型"
+    },
+    {
+      "name": "clean_extracted_btn",
+      "value": "清空提取"
+    },
+    {
+      "name": "extracted_hint",
+      "value": "已下载 = 播放时从压缩包实时解压提取的音频；删除分卷压缩包后，这里仍可播放。"
     },
     {
       "name": "opensource_repo_label",
