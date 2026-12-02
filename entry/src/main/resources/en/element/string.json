@@ -522,7 +522,7 @@
     },
     {
       "name": "extracted_hint",
-      "value": "Downloaded = audio extracted from the zip parts during playback; they stay playable even if the zip is deleted."
+      "value": "Downloaded audio is extracted and saved separately from the zip parts; it stays playable even if the zip is deleted."
     },
     {
       "name": "opensource_repo_label",
