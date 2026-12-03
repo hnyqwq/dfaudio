@@ -481,6 +481,10 @@
       "value": "Favorites"
     },
     {
+      "name": "now_playing_title",
+      "value": "Now Playing"
+    },
+    {
       "name": "sheet_extracted",
       "value": "Extracted"
     },
@@ -527,6 +531,22 @@
     {
       "name": "clean_extracted_btn",
       "value": "Clear extracted"
+    },
+    {
+      "name": "mini_bar_toggle",
+      "value": "Bottom music MiniBar"
+    },
+    {
+      "name": "player_bar_style",
+      "value": "Player bar style"
+    },
+    {
+      "name": "player_mode_minibar",
+      "value": "Mini bar"
+    },
+    {
+      "name": "player_mode_classic",
+      "value": "Classic bar"
     },
     {
       "name": "extracted_hint",

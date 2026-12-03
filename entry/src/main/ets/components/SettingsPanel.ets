@@ -3,6 +3,7 @@ import { common } from '@kit.AbilityKit';
 import { AppState } from '../services/AppState';
 import { PRESETS, ClassifierPreset } from '../core/indexing/ClassifierPreset';
 import { DEFAULT_SERVER_BASE } from '../services/RemoteCatalog';
+import { TabSegmentButtonV2, SegmentButtonV2Item, SegmentButtonV2Items } from '@ohos.arkui.advanced.SegmentButtonV2';
 
 /** 可选识别语言（Whisper 语言代码） */
 const LANG_CODES: string[] = ['auto', 'zh', 'en', 'ja'];
@@ -30,6 +31,7 @@ export struct SettingsPanel {
   @State listenedSizeMb: number = 0;
   @State cleaning: boolean = false;
   @State zipEntries: ZipEntryInfo[] = [];
+  @StorageLink('playerBarMode') playerBarMode: string = 'miniBar';
 
   aboutToAppear(): void {
     this.refreshStorage();
@@ -382,6 +384,25 @@ export struct SettingsPanel {
         Text($r('app.string.storage_clean_note'))
           .fontSize(12)
           .fontColor($r('app.color.text_secondary'))
+
+        Row({ space: 8 }) {
+          Text($r('app.string.player_bar_style')).fontSize(14).layoutWeight(1)
+          TabSegmentButtonV2({
+            items: new SegmentButtonV2Items([
+              new SegmentButtonV2Item({ text: $r('app.string.player_mode_minibar') }),
+              new SegmentButtonV2Item({ text: $r('app.string.player_mode_classic') })
+            ]),
+            selectedIndex: this.playerBarMode === 'classic' ? 1 : 0,
+            $selectedIndex: (index: number): void => {
+              const mode = index === 1 ? 'classic' : 'miniBar';
+              if (mode !== this.playerBarMode) {
+                this.playerBarMode = mode;
+                AppState.savePlayerBarMode(mode);
+              }
+            }
+          })
+        }
+        .width('100%')
 
         Text($r('app.string.settings_recognition')).fontSize(17).fontWeight(FontWeight.Medium).margin({ top: 16 })
         Text($r('app.string.settings_recognition_hint'))

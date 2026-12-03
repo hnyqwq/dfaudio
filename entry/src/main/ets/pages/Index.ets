@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { LengthMetrics, SymbolGlyphModifier } from '@kit.ArkUI';
 import {
+  HdsBarStyle,
   HdsNavigation,
   HdsNavigationTitleMode,
   HdsTabs,
@@ -13,6 +14,7 @@ import { OverviewPage } from '../components/OverviewPage';
 import { BrowsePage } from '../components/BrowsePage';
 import { RecognizePage } from '../components/RecognizePage';
 import { SettingsPanel } from '../components/SettingsPanel';
+import { PlayerDetailPanel } from '../components/PlayerDetailPanel';
 import { AppState } from '../services/AppState';
 import { PlayService } from '../services/PlayService';
 import { AudioItem, CATEGORY_NAMES } from '../core/model/AudioItem';
@@ -29,6 +31,13 @@ struct Index {
   @State favItems: AudioItem[] = [];
   @State extractedItems: AudioItem[] = [];
   @StorageProp('nowPlayingTitle') nowPlayingTitle: string = '';
+  @StorageProp('nowPlayingArtist') nowPlayingArtist: string = '';
+  @StorageProp('playPos') playPos: number = 0;
+  @StorageProp('playDur') playDur: number = 0;
+  @StorageProp('playPaused') playPaused: boolean = false;
+  @StorageProp('playerBarMode') playerBarMode: string = 'miniBar';
+  @State isMiniBar: boolean = true;
+  @StorageProp('spatialActive') spatialActive: boolean = false;
   @State symbolOverview: SymbolGlyphModifier = new SymbolGlyphModifier($r('sys.symbol.histogram'));
   @State symbolBrowse: SymbolGlyphModifier = new SymbolGlyphModifier($r('sys.symbol.folder'));
   @State symbolRecognize: SymbolGlyphModifier = new SymbolGlyphModifier($r('sys.symbol.ohos_mic'));
@@ -217,6 +226,12 @@ struct Index {
           materialType: this.tabMaterialType,
           materialLevel: this.tabMaterialLevel,
         },
+        miniBar: this.playerBarMode === 'miniBar' && this.nowPlayingTitle.length > 0 ? {
+          miniBarBuilder: () => this.miniBarBuilder(),
+          onBarStyleChange: (miniBarStyle: HdsBarStyle) => {
+            this.isMiniBar = miniBarStyle === HdsBarStyle.COLLAPSE;
+          }
+        } : undefined
       })
       .onChange((index: number) => {
         this.currentTab = index;
@@ -287,7 +302,8 @@ struct Index {
     .bindSheet(this.sheetOpen, this.mainSheetBuilder(), {
       title: { title: this.sheetTitle() },
       preferType: SheetType.BOTTOM,
-      height: this.activeSheet === 'settings' ? SheetSize.FIT_CONTENT : SheetSize.MEDIUM,
+      height: this.activeSheet === 'settings' ? SheetSize.FIT_CONTENT :
+        (this.activeSheet === 'player' ? SheetSize.FIT_CONTENT : SheetSize.MEDIUM),
       dragBar: true,
       showClose: true,
       backgroundColor: $r('app.color.card_background'),
@@ -301,13 +317,115 @@ struct Index {
     .height('100%')
   }
 
+  /** 底部音乐 minibar：跟随 HdsTabs 悬浮显示，样式复刻 MusicHome MiniBarPlayer（可在设置切换） */
+  @Builder
+  miniBarBuilder() {
+    Row({ space: 8 }) {
+      Stack({ alignContent: Alignment.Center }) {
+        Progress({
+          value: Math.min(this.playPos, this.playDur > 0 ? this.playDur : 1),
+          total: this.playDur > 0 ? this.playDur : 1,
+          type: ProgressType.Ring
+        })
+          .width(44)
+          .height(44)
+          .style({ strokeWidth: 1.8 })
+          .color($r('app.color.accent_blue'))
+          .backgroundColor($r('app.color.divider'))
+        SymbolGlyph($r('sys.symbol.music_note_list'))
+          .fontSize(18)
+          .fontColor([$r('app.color.accent_blue')])
+      }
+      .width(44)
+      .height(44)
+
+      if (!this.isMiniBar) {
+      Column({ space: 1 }) {
+        Row({ space: 6 }) {
+          Text(this.nowPlayingTitle)
+            .fontSize(12)
+            .fontWeight(600)
+            .lineHeight(16)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.MARQUEE })
+            .layoutWeight(1)
+          if (this.spatialActive) {
+            Text($r('app.string.spatial_audio_badge'))
+              .fontSize(10)
+              .fontColor($r('app.color.accent_blue'))
+              .padding({ left: 6, right: 6, top: 1, bottom: 1 })
+              .border({ width: 1, color: $r('app.color.accent_blue') })
+              .borderRadius(8)
+              .onClick(() => {
+                this.openSheet('player');
+              })
+          }
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+        Text(this.nowPlayingArtist)
+          .fontSize(10)
+          .lineHeight(13)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+      .onClick(() => {
+        this.openSheet('player');
+      })
+
+      Row({ space: 16 }) {
+        SymbolGlyph($r('sys.symbol.backward_end_fill'))
+          .fontSize(24)
+          .height(24)
+          .fontColor([$r('app.color.text_primary')])
+          .onClick(() => {
+            PlayService.prevTrack();
+          })
+        SymbolGlyph(this.playPaused ? $r('sys.symbol.play_round_triangle_fill') : $r('sys.symbol.pause_round_triangle_fill'))
+          .fontSize(24)
+          .height(24)
+          .fontColor([$r('app.color.text_primary')])
+          .onClick(() => {
+            if (this.playPaused) {
+              PlayService.resume();
+            } else {
+              PlayService.pause();
+            }
+          })
+        SymbolGlyph($r('sys.symbol.forward_end_fill'))
+          .fontSize(24)
+          .height(24)
+          .fontColor([$r('app.color.text_primary')])
+          .onClick(() => {
+            PlayService.nextTrack();
+          })
+        SymbolGlyph($r('sys.symbol.music_note_list'))
+          .fontSize(24)
+          .height(24)
+          .fontColor([$r('app.color.text_primary')])
+          .onClick(() => {
+            this.openSheet('player');
+          })
+      }
+      }
+    }
+    .alignItems(VerticalAlign.Center)
+    .width('100%')
+    .padding({ left: 6, right: 16, top: 6, bottom: 6 })
+  }
+
   /** 半模态标题随内容切换 */
-  private sheetTitle(): string {
-    if (this.activeSheet === 'settings') {
+  private sheetTitle(): string {    if (this.activeSheet === 'settings') {
       return this.getString($r('app.string.settings_title'));
     }
     if (this.activeSheet === 'fav') {
       return this.getString($r('app.string.sheet_favorites'));
+    }
+    if (this.activeSheet === 'player') {
+      return this.getString($r('app.string.now_playing_title'));
     }
     return this.getString($r('app.string.sheet_extracted'));
   }
@@ -319,6 +437,8 @@ struct Index {
       this.favoritesSheetBuilder()
     } else if (this.activeSheet === 'extracted') {
       this.extractedSheetBuilder()
+    } else if (this.activeSheet === 'player') {
+      PlayerDetailPanel()
     } else {
       SettingsPanel({ showPanel: $showSettings })
     }

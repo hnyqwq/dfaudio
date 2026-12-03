@@ -52,6 +52,7 @@ export struct BrowsePage {
   @StorageProp('playLoopMode') playLoopMode: number = 0;
   @StorageProp('playSpeed') playSpeed: number = 1.0;
   @StorageProp('spatialActive') spatialActive: boolean = false;
+  @StorageProp('playerBarMode') playerBarMode: string = 'miniBar';
   @StorageProp('dbReadyTick') @Watch('onDbReady') dbReadyTick: number = 0;
   @StorageProp('indexUpdatedTick') @Watch('onIndexUpdated') indexUpdatedTick: number = 0;
 
@@ -270,8 +271,8 @@ export struct BrowsePage {
         .width('100%')
       }
 
-      // 正在播放条（固定）：循环 + 上一首 + 播放/暂停 + 下一首 + 标题 + 进度条 + 变速
-      if (this.nowPlayingTitle.length > 0) {
+      // 正在播放条（经典模式显示）：循环 + 上一首 + 播放/暂停 + 下一首 + 标题 + 进度条 + 变速
+      if (this.nowPlayingTitle.length > 0 && this.playerBarMode === 'classic') {
         Row({ space: 6 }) {
           Button() {
             SymbolGlyph(this.playLoopMode === 1 ? $r('sys.symbol.repeat_1') : $r('sys.symbol.repeat'))

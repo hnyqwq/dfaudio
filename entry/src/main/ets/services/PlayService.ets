@@ -66,6 +66,7 @@ export class PlayService {
     PlayService.currentKey = key;
     PlayService.paused = false;
     AppStorage.setOrCreate<string>('nowPlayingTitle', item.fileName);
+    AppStorage.setOrCreate<string>('nowPlayingArtist', item.root);
     AppStorage.setOrCreate<number>('playPos', 0);
     AppStorage.setOrCreate<number>('playDur', 0);
     AppStorage.setOrCreate<boolean>('playPaused', false);

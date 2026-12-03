@@ -23,6 +23,8 @@ export class AppState {
       AppStorage.setOrCreate<string>('whisperLang', await AppState.prefs.get('whisperLang', 'zh') as string);
       AppStorage.setOrCreate<number>('skipThresholdSec',
         await AppState.prefs.get('skipThresholdSec', 0.35) as number);
+      AppStorage.setOrCreate<string>('playerBarMode',
+        await AppState.prefs.get('playerBarMode', 'miniBar') as string);
     } catch (e) {
       AppStorage.setOrCreate<string>('presetId', 'df');
       AppStorage.setOrCreate<string>('serverBase', DEFAULT_SERVER_BASE);
@@ -63,6 +65,14 @@ export class AppState {
     AppStorage.setOrCreate<string>('whisperLang', lang);
     if (AppState.prefs !== null) {
       await AppState.prefs.put('whisperLang', lang);
+      await AppState.prefs.flush();
+    }
+  }
+
+  static async savePlayerBarMode(mode: string): Promise<void> {
+    AppStorage.setOrCreate<string>('playerBarMode', mode);
+    if (AppState.prefs !== null) {
+      await AppState.prefs.put('playerBarMode', mode);
       await AppState.prefs.flush();
     }
   }
