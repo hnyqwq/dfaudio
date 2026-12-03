@@ -247,7 +247,7 @@ export class IndexDb {
     return items;
   }
 
-  /** 待识别队列：语音+音乐、状态为待识别/失败，跳过时长小于阈值的碎片与跳过关键词 */
+  /** 待识别队列：语音+音乐、状态为待识别/失败，跳过时长小于阈值的碎片与跳过关键词（时长未知 0 的条目照常进队列） */
   async queryPending(limit: number, minDurationSec: number): Promise<AudioItem[]> {
     const s = this.store;
     if (s === null) return [];
@@ -255,7 +255,7 @@ export class IndexDb {
       `SELECT * FROM ${TABLE}
        WHERE Category IN (${AudioCategory.Voice}, ${AudioCategory.Music})
          AND Status IN (${TranscribeStatus.Pending}, ${TranscribeStatus.Failed})
-         AND DurationSec >= ?
+         AND (DurationSec >= ? OR DurationSec <= 0)
        ORDER BY id LIMIT ?`, [minDurationSec, limit]);
     const items: AudioItem[] = [];
     while (rs.goToNextRow()) {

@@ -482,7 +482,7 @@
     },
     {
       "name": "sheet_extracted",
-      "value": "已下载"
+      "value": "已单独提取"
     },
     {
       "name": "no_favorites",
@@ -490,7 +490,7 @@
     },
     {
       "name": "no_downloads",
-      "value": "暂无下载"
+      "value": "暂无提取"
     },
     {
       "name": "spatial_audio_badge",
@@ -509,6 +509,14 @@
       "value": "全部删除"
     },
     {
+      "name": "storage_listened",
+      "value": "已收听的音频"
+    },
+    {
+      "name": "clean_listened_btn",
+      "value": "清空收听缓存"
+    },
+    {
       "name": "clean_zips_btn",
       "value": "清空分卷"
     },
@@ -522,7 +530,7 @@
     },
     {
       "name": "extracted_hint",
-      "value": "已下载是从压缩包中单独提取出来保存的音频副本；即使删除对应分卷压缩包，也仍可播放。"
+      "value": "已单独提取是从压缩包中单独提取出来保存的音频副本；即使删除对应分卷压缩包，也仍可播放。播放时实时解压的缓存可在存储占用里清理。"
     },
     {
       "name": "opensource_repo_label",

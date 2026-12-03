@@ -27,6 +27,7 @@ export struct SettingsPanel {
   @State zipsSizeMb: number = 0;
   @State modelsSizeMb: number = 0;
   @State extractedSizeMb: number = 0;
+  @State listenedSizeMb: number = 0;
   @State cleaning: boolean = false;
   @State zipEntries: ZipEntryInfo[] = [];
 
@@ -42,19 +43,22 @@ export struct SettingsPanel {
     return ctx.resourceManager.getStringSync(res);
   }
 
-  /** 统计目录内文件总大小（MB），目录不存在按 0 计 */
+  /** 统计目录内文件总大小（MB），目录不存在按 0 计；逐文件打诊断日志 */
   dirSizeMb(dir: string): number {
     let sum = 0;
     let files: string[] = [];
+    const label = dir.split('/').pop() ?? dir;
     try {
       files = fs.listFileSync(dir);
     } catch (e) {
+      AppState.log(`[storage] ${label}: 目录不可读`);
       return 0;
     }
     for (const f of files) {
       try {
         const st = fs.statSync(`${dir}/${f}`);
         sum += st.size;
+        AppState.log(`[storage] ${label}/${f} ${Math.round(st.size / 1024 / 1024 * 10) / 10}MB`);
       } catch (e) {
         // 单个文件读取失败忽略
       }
@@ -71,6 +75,7 @@ export struct SettingsPanel {
     this.zipsSizeMb = this.dirSizeMb(`${ctx.filesDir}/zips`);
     this.modelsSizeMb = this.dirSizeMb(`${ctx.filesDir}/models`);
     this.extractedSizeMb = this.dirSizeMb(`${ctx.filesDir}/extracted`);
+    this.listenedSizeMb = this.dirSizeMb(`${ctx.cacheDir}/wav`);
     this.zipEntries = this.listZipEntries(ctx);
   }
 
@@ -175,6 +180,8 @@ export struct SettingsPanel {
       removed = this.cleanDir(`${ctx.filesDir}/models`);
     } else if (kind === 'extracted') {
       removed = this.cleanDir(`${ctx.filesDir}/extracted`);
+    } else if (kind === 'listened') {
+      removed = this.cleanDir(`${ctx.cacheDir}/wav`);
     }
     this.refreshStorage();
     AppState.log(`[storage] cleared ${kind}: ${removed}`);
@@ -317,6 +324,25 @@ export struct SettingsPanel {
             .onClick(() => {
               this.confirmClean(this.getStr($r('app.string.storage_confirm_msg')), () => {
                 this.cleanKind('models');
+              });
+            })
+        }
+        .width('100%')
+
+        Row({ space: 8 }) {
+          Text($r('app.string.storage_listened')).fontSize(14).layoutWeight(1)
+          Text(`${this.listenedSizeMb}MB`).fontSize(14).fontColor($r('app.color.text_secondary'))
+          Button($r('app.string.clean_listened_btn'))
+            .fontSize(12)
+            .fontColor($r('app.color.error_red'))
+            .backgroundColor($r('app.color.card_background'))
+            .border({ width: 1, color: $r('app.color.error_red') })
+            .padding({ left: 10, right: 10 })
+            .height(26)
+            .enabled(this.listenedSizeMb > 0 && !this.cleaning)
+            .onClick(() => {
+              this.confirmClean(this.getStr($r('app.string.storage_confirm_msg')), () => {
+                this.cleanKind('listened');
               });
             })
         }

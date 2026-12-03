@@ -482,7 +482,7 @@
     },
     {
       "name": "sheet_extracted",
-      "value": "Downloaded"
+      "value": "Extracted"
     },
     {
       "name": "no_favorites",
@@ -490,7 +490,7 @@
     },
     {
       "name": "no_downloads",
-      "value": "Nothing downloaded yet"
+      "value": "Nothing extracted yet"
     },
     {
       "name": "spatial_audio_badge",
@@ -509,6 +509,14 @@
       "value": "Delete all"
     },
     {
+      "name": "storage_listened",
+      "value": "Listened audio"
+    },
+    {
+      "name": "clean_listened_btn",
+      "value": "Clear listened cache"
+    },
+    {
       "name": "clean_zips_btn",
       "value": "Clear zips"
     },
@@ -522,7 +530,7 @@
     },
     {
       "name": "extracted_hint",
-      "value": "Downloaded audio is extracted and saved separately from the zip parts; it stays playable even if the zip is deleted."
+      "value": "Extracted audio is saved separately from the zip parts; it stays playable even if the zip is deleted. The playback cache can be cleared in Storage."
     },
     {
       "name": "opensource_repo_label",
