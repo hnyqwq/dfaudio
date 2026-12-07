@@ -2,7 +2,7 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { picker } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { ZipEntry, Scanner, ScanProgress, ScanStats, ScanRoot } from '../core/services/Scanner';
-import { AppState } from './AppState';
+import { AppState, logStr } from './AppState';
 import { RemoteCatalog, RemoteItem } from './RemoteCatalog';
 
 // 原生模块：zip 枚举与按需解压
@@ -47,7 +47,7 @@ export class ZipImporter {
     try {
       fs.copyFileSync(uri, zipPath);
     } catch (e) {
-      AppState.log(`[zip] 拷贝失败: ${name}`);
+      AppState.log(logStr($r('app.string.log_zip_copy_fail'), name));
       return null;
     }
 
@@ -73,7 +73,7 @@ export class ZipImporter {
         zipPath = await RemoteCatalog.download(context, part.url, `${context.filesDir}/zips`,
           part.name, onDownloadProgress);
       } catch (e) {
-        AppState.log(`[分卷] 下载失败，跳过: ${part.name}`);
+        AppState.log(logStr($r('app.string.log_part_download_fail'), part.name));
         continue;
       }
       onProgress(index, parts.length, `扫描 ${part.name}`);
@@ -92,11 +92,11 @@ export class ZipImporter {
     try {
       natives = dfaudio.listZipEntries(zipPath) as ZipEntryNative[];
     } catch (e) {
-      AppState.log(`[zip] 枚举失败（不是合法 zip？）: ${name}`);
+      AppState.log(logStr($r('app.string.log_zip_enum_fail'), name));
       return null;
     }
     if (natives.length === 0) {
-      AppState.log(`[zip] 没有找到任何条目: ${name}`);
+      AppState.log(logStr($r('app.string.log_zip_no_entries'), name));
       return null;
     }
 
@@ -111,7 +111,7 @@ export class ZipImporter {
         entries.push(e);
       }
     }
-    AppState.log(`[zip] ${name}: ${natives.length} 条目，其中 wav ${entries.length}`);
+    AppState.log(logStr($r('app.string.log_zip_entries'), name, String(natives.length), String(entries.length)));
 
     const root = new ScanRoot();
     root.rootName = name;

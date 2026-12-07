@@ -1,8 +1,14 @@
 import { fileIo as fs } from '@kit.CoreFileKit';
+import { common } from '@kit.AbilityKit';
 import { AudioItem, AudioCategory, TranscribeStatus } from '../model/AudioItem';
 import { getPreset } from '../indexing/ClassifierPreset';
 import { probeWav } from '../indexing/WavProbe';
 import { IndexDb } from '../data/IndexDb';
+
+function logStr(res: Resource, ...args: string[]): string {
+  const ctx = AppStorage.get<common.UIAbilityContext>('context');
+  return ctx?.resourceManager.getStringSync(res, ...args) ?? '';
+}
 
 export class ScanStats {
   totalFiles: number = 0;
@@ -54,7 +60,7 @@ export class Scanner {
     const stats = new ScanStats();
     const now = Math.floor(Date.now() / 1000);
     const known = await this.db.loadFileStates();
-    log(`[增量] 库内已有 ${known.size} 条记录`);
+    log(logStr($r('app.string.log_scan_incremental'), String(known.size)));
 
     // zip 内条目配对：key = fileName|size -> entry[]（同音频多份共享一次探查/推理）
     const zipBatches: AudioItem[] = [];
@@ -62,11 +68,11 @@ export class Scanner {
     for (const root of roots) {
       if (root.zipPath.length > 0) {
         // zip 模式：条目由调用方通过 listZipEntries(native) 枚举后传入 listZipEntries
-        log(`[扫描-zip] ${root.rootName}: ${root.zipPath}`);
+        log(logStr($r('app.string.log_scan_zip_start'), root.rootName, root.zipPath));
         continue; // 由 scanZip 驱动
       }
       if (root.dirPath.length === 0) continue;
-      log(`[扫描] ${root.rootName}: ${root.dirPath}`);
+      log(logStr($r('app.string.log_scan_dir_start'), root.rootName, root.dirPath));
       await this.scanDir(root.rootName, root.dirPath, known, stats, progress, log, now);
     }
 
@@ -76,7 +82,7 @@ export class Scanner {
     }
 
     await this.db.setKv('LastScanUtc', new Date().toISOString());
-    log(`[完成] 扫描 ${stats.totalFiles}，更新 ${stats.newOrUpdated}，跳过(未变化) ${stats.skipped}，失败 ${stats.failed}`);
+    log(logStr($r('app.string.log_scan_done'), String(stats.totalFiles), String(stats.newOrUpdated), String(stats.skipped), String(stats.failed)));
     if (progress !== null) {
       const p = new ScanProgress();
       p.currentFile = '';
@@ -94,7 +100,7 @@ export class Scanner {
     const known = await this.db.loadFileStates();
     // 跨卷去重：其它分卷里已入库的同音频（FileName|Size 相同）不再重复入库
     const nameSizeSet = await this.db.loadNameSizeSet();
-    log(`[扫描-zip] ${zip.rootName}: ${zip.zipPath}（${entries.length} 个条目）`);
+    log(logStr($r('app.string.log_scan_zip_entries'), zip.rootName, zip.zipPath, String(entries.length)));
 
     // 配对：zip 内同名同大小条目（Events/Media 双份）归为一组
     const groups = new Map<string, ZipEntry[]>();
@@ -171,7 +177,7 @@ export class Scanner {
     }
 
     if (batch.length > 0) await this.db.upsertBatch(batch, now);
-    log(`[完成-zip] 扫描 ${stats.totalFiles}，更新 ${stats.newOrUpdated}，跳过 ${stats.skipped}`);
+    log(logStr($r('app.string.log_scan_zip_done'), String(stats.totalFiles), String(stats.newOrUpdated), String(stats.skipped)));
     return stats;
   }
 
@@ -186,7 +192,7 @@ export class Scanner {
       try {
         entries = await fs.listFile(dir);
       } catch (e) {
-        log(`[跳过] 目录不可读: ${dir}`);
+        log(logStr($r('app.string.log_scan_dir_unreadable'), dir));
         return;
       }
       for (const name of entries) {

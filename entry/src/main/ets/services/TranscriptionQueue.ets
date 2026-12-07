@@ -2,8 +2,8 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { promptAction } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
-import { AudioItem, TranscribeStatus } from '../core/model/AudioItem';
-import { AppState } from './AppState';
+import { AudioItem, TranscribeStatus, CATEGORY_NAME_RES } from '../core/model/AudioItem';
+import { AppState, logStr } from './AppState';
 import { PlayService } from './PlayService';
 
 import dfaudio, { ZipEntryNative } from 'libdfaudio.so';
@@ -28,18 +28,20 @@ export class TranscriptionQueue {
     const minSec: number = AppStorage.get<number>('skipThresholdSec') ?? 0.35;
     const scopeCat: number = AppStorage.get<number>('recScopeCat') ?? -1;
     const scopeZip: string = AppStorage.get<string>('recScopeZip') ?? '';
-    const scopeDesc = scopeCat >= 0 ? `类别=${['语音', '音效', '其它', '界面', '音乐', '环境'][scopeCat] ?? scopeCat}`
-      : '类别=全部';
-    AppState.log(`[识别] 语言 ${lang}，跳过阈值 ${minSec}s，${scopeDesc}，压缩包=${scopeZip === '' ? '全部' : scopeZip}`);
+    const scopeDesc = scopeCat >= 0
+      ? logStr($r('app.string.scope_cat_fmt'), logStr(CATEGORY_NAME_RES[scopeCat] ?? $r('app.string.cat_all')))
+      : logStr($r('app.string.scope_all_cat'));
+    AppState.log(logStr($r('app.string.log_rec_lang_cfg'), lang, String(minSec), scopeDesc,
+      scopeZip === '' ? logStr($r('app.string.cat_all')) : scopeZip));
 
     // 加载模型（首次约 1 秒，mmap）
     const loaded: boolean = await dfaudio.whisperLoad(modelPath);
     if (!loaded) {
       TranscriptionQueue.running = false;
-      AppState.log(`[识别] 模型加载失败：${modelPath}`);
+      AppState.log(logStr($r('app.string.log_rec_model_load_fail'), modelPath));
       return false;
     }
-    AppState.log(`[识别] 模型已加载：${modelPath}`);
+    AppState.log(logStr($r('app.string.log_rec_model_loaded'), modelPath));
 
     // 上次异常退出卡在「识别中」的条目复位重跑
     await AppState.db.resetRunning();
@@ -56,7 +58,7 @@ export class TranscriptionQueue {
 
         for (const item of batch) {
           if (TranscriptionQueue.stopRequested) break;
-          AppState.log(`[识别] 正在转写: ${item.fileName}`);
+          AppState.log(logStr($r('app.string.log_rec_transcribing'), item.fileName));
           onProgress(done, remain, item.fileName, '');
 
           // 落成本地文件（zip 条目按需解压，带缓存）
@@ -64,7 +66,7 @@ export class TranscriptionQueue {
           if (local === null) {
             await AppState.db.setStatus(item.id, TranscribeStatus.Failed,
               Math.floor(Date.now() / 1000));
-            AppState.log(`[识别] 找不到音频，标记失败: ${item.fileName}`);
+            AppState.log(logStr($r('app.string.log_rec_file_missing'), item.fileName));
             continue;
           }
 
@@ -97,7 +99,7 @@ export class TranscriptionQueue {
             AppStorage.setOrCreate('transcribeStatus', `${item.fileName}  ${label}`);
             if (stallRounds >= 20 && !stallWarned) {
               stallWarned = true;
-              AppState.log(`[识别] 注意：进度已 ${stallRounds}s 未变化，疑似卡住（可点停止）`);
+              AppState.log(logStr($r('app.string.log_rec_stall_warn'), String(stallRounds)));
             }
           }, 1000);
           const text: string = await dfaudio.whisperTranscribe(local, lang);
@@ -107,7 +109,7 @@ export class TranscriptionQueue {
 
           if (TranscriptionQueue.stopRequested) {
             // 立即停止：当前条目复位为待识别，下次从断点续跑
-            AppState.log(`[识别] 已中断：${item.fileName}，已复位为待识别`);
+            AppState.log(logStr($r('app.string.log_rec_interrupted'), item.fileName));
             await AppState.db.setStatus(item.id, TranscribeStatus.Pending, Math.floor(Date.now() / 1000));
             break;
           }
@@ -126,7 +128,7 @@ export class TranscriptionQueue {
       TranscriptionQueue.running = false;
       TranscriptionQueue.stopRequested = false;
       const left = await AppState.db.pendingCount(minSec);
-      AppState.log(`[识别] 队列结束：本轮 ${done} 条，剩余 ${left}`);
+      AppState.log(logStr($r('app.string.log_rec_queue_done'), String(done), String(left)));
       onProgress(done, left, '', '');
     }
     return true;
@@ -136,7 +138,7 @@ export class TranscriptionQueue {
   static stop(): void {
     TranscriptionQueue.stopRequested = true;
     dfaudio.whisperCancel();
-    AppState.log('[识别] 已请求停止，当前条目已中断');
+    AppState.log(logStr($r('app.string.log_rec_stop_requested')));
   }
 
   /** 单条识别：只转写指定音频（分区页左滑入口），完成或中断即退出 */
@@ -147,13 +149,13 @@ export class TranscriptionQueue {
     const res = ctx.resourceManager;
     if (TranscriptionQueue.running) {
       promptAction.showToast({ message: res.getStringSync($r('app.string.toast_queue_running')), duration: 2000 });
-      AppState.log('[识别] 队列运行中，请先停止再单条识别');
+      AppState.log(logStr($r('app.string.log_rec_queue_running')));
       return false;
     }
     const modelPath: string = AppStorage.get<string>('recModelPath') ?? '';
     if (modelPath.length === 0) {
       promptAction.showToast({ message: res.getStringSync($r('app.string.toast_no_model')), duration: 2000 });
-      AppState.log('[识别] 尚未导入模型，无法识别');
+      AppState.log(logStr($r('app.string.log_rec_no_model')));
       return false;
     }
     promptAction.showToast({ message: res.getStringSync($r('app.string.toast_start_single'), item.fileName), duration: 1500 });
@@ -163,14 +165,14 @@ export class TranscriptionQueue {
     try {
       const loaded: boolean = await dfaudio.whisperLoad(modelPath);
       if (!loaded) {
-        AppState.log('[识别] 模型加载失败，无法单条识别');
+        AppState.log(logStr($r('app.string.log_rec_model_load_fail_single')));
         return false;
       }
       onProgress(0, 1, item.fileName, '');
       const local = await PlayService.materialize(item, ctx);
       if (local === null) {
         await AppState.db.setStatus(item.id, TranscribeStatus.Failed, Math.floor(Date.now() / 1000));
-        AppState.log(`[识别] 找不到音频，单条识别失败: ${item.fileName}`);
+        AppState.log(logStr($r('app.string.log_rec_single_file_missing'), item.fileName));
         return false;
       }
       await AppState.db.setStatus(item.id, TranscribeStatus.Running, Math.floor(Date.now() / 1000));
@@ -205,7 +207,7 @@ export class TranscriptionQueue {
       onProgress(1, 0, item.fileName, text.trim());
       promptAction.showToast({ message: res.getStringSync($r('app.string.toast_single_done'), item.fileName), duration: 2000 });
       hilog.info(0x3200, 'DFAudio', '[识别] startSingle 完成: %{public}s, 文本 %{public}d 字符', item.fileName, text.trim().length);
-      AppState.log(`[识别] 单条完成: ${item.fileName}`);
+      AppState.log(logStr($r('app.string.log_rec_single_done'), item.fileName));
       return true;
     } finally {
       TranscriptionQueue.running = false;
@@ -217,13 +219,13 @@ export class TranscriptionQueue {
   /** 把「已跳过」的重新排队 */
   static async resetSkipped(): Promise<void> {
     await AppState.db.resetRunning();
-    AppState.log('[识别] 已复位识别中/待识别条目');
+    AppState.log(logStr($r('app.string.log_rec_reset_running')));
   }
 
   /** 把已完成但文本为空的条目（空转中断/纯音效）重新排队重跑 */
   static async resetEmpty(): Promise<void> {
     const n: number = await AppState.db.resetEmpty();
-    AppState.log(`[识别] 已复位空文本条目 ${n} 条，重新排队`);
+    AppState.log(logStr($r('app.string.log_rec_reset_empty'), String(n)));
   }
 
   /** 扫描模型目录：files/models 下的 *.bin（命名不区分大小写），ggml-* 优先 */
@@ -232,15 +234,16 @@ export class TranscriptionQueue {
     let names: string[] = [];
     try {
       if (!fs.accessSync(dir)) {
-        AppState.log(`[识别] 模型目录不存在：${dir}`);
+        AppState.log(logStr($r('app.string.log_rec_model_dir_missing'), dir));
         return [];
       }
       names = await fs.listFile(dir);
     } catch (e) {
-      AppState.log(`[识别] 模型目录读取失败：${String(e)}`);
+      AppState.log(logStr($r('app.string.log_rec_model_dir_read_fail'), String(e)));
       return [];
     }
-    AppState.log(`[识别] ${dir} 共 ${names.length} 个文件${names.length > 0 ? '：' + names.join('、') : ''}`);
+    AppState.log(logStr($r('app.string.log_rec_models_found'), dir, String(names.length),
+      names.length > 0 ? '：' + names.join('、') : ''));
 
     const models: string[] = [];
     for (const n of names) {

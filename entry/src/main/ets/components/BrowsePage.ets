@@ -1,4 +1,4 @@
-import { AppState } from '../services/AppState';
+import { AppState, logStr } from '../services/AppState';
 import { PlayService } from '../services/PlayService';
 import { TranscriptionQueue } from '../services/TranscriptionQueue';
 import { AudioItem, CATEGORY_NAMES, CATEGORY_NAME_RES } from '../core/model/AudioItem';
@@ -110,7 +110,7 @@ export struct BrowsePage {
     if (ctx === undefined) return;
     const path = await PlayService.exportItem(it, ctx);
     if (path === null) {
-      AppState.log(`[提取] 失败: ${it.fileName}`);
+      AppState.log(logStr($r('app.string.log_extract_fail'), it.fileName));
       return;
     }
     // 首次提取时 getKv 返回空串，JSON.parse('') 会抛异常，需先判空
@@ -125,7 +125,7 @@ export struct BrowsePage {
       arr.push(it);
       await AppState.db.setKv('extractedItems', JSON.stringify(arr));
     }
-    AppState.log(`[提取] 已保存: ${it.fileName}`);
+    AppState.log(logStr($r('app.string.log_extract_saved'), it.fileName));
     promptAction.showToast({ message: ctx?.resourceManager.getStringSync($r('app.string.toast_extracted'), it.fileName) ?? '', duration: 2000 });
   }
 
@@ -201,11 +201,12 @@ export struct BrowsePage {
 
       // 第二行：排序 + 分类筛选 chips（横向滚动，不显示滚动条）
       Row({ space: 8 }) {
-        Select([{ value: '名称' } as SelectOption,
-          { value: '大小' } as SelectOption,
-          { value: '时长' } as SelectOption])
+        Select([
+          { value: getContext(this).resourceManager.getStringSync($r('app.string.sort_name')) } as SelectOption,
+          { value: getContext(this).resourceManager.getStringSync($r('app.string.sort_size')) } as SelectOption,
+          { value: getContext(this).resourceManager.getStringSync($r('app.string.sort_duration')) } as SelectOption])
           .selected(this.sortIndex)
-          .value(this.sortIndex === 0 ? '名称' : (this.sortIndex === 1 ? '大小' : '时长'))
+          .value(this.sortIndex === 0 ? getContext(this).resourceManager.getStringSync($r('app.string.sort_name')) : (this.sortIndex === 1 ? getContext(this).resourceManager.getStringSync($r('app.string.sort_size')) : getContext(this).resourceManager.getStringSync($r('app.string.sort_duration'))))
           .width(100)
           .onSelect((index: number) => {
             if (this.sortIndex === index) return;
@@ -255,7 +256,7 @@ export struct BrowsePage {
       if (this.subCats.length > 0) {
         Scroll() {
           Row({ space: 8 }) {
-            Text('全部')
+            Text($r('app.string.cat_all'))
               .fontSize(12)
               .padding({ left: 10, right: 10, top: 4, bottom: 4 })
               .borderRadius(12)

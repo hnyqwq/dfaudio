@@ -278,7 +278,7 @@ export struct RecognizePage {
             })
             Select(this.zipOptions())
             .selected(this.scopeZip === '' ? 0 : this.zipNames.indexOf(this.scopeZip) + 1)
-            .value(this.scopeZip === '' ? '压缩包：全部' : this.scopeZip)
+            .value(this.scopeZip === '' ? getContext(this).resourceManager.getStringSync($r('app.string.scope_all_zip')) : this.scopeZip)
             .fontColor($r('app.color.text_primary'))
             .layoutWeight(1)
             .onSelect((index: number) => {

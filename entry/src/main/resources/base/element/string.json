@@ -655,6 +655,262 @@
     {
       "name": "zip_stats_fmt",
       "value": "zip %s：共 %s · 新/更 %s · 跳过 %s"
+    },
+    {
+      "name": "log_extract_fail",
+      "value": "[提取] 失败：%s"
+    },
+    {
+      "name": "log_extract_saved",
+      "value": "[提取] 已保存：%s"
+    },
+    {
+      "name": "log_parts_del_fail",
+      "value": "[parts] 删除失败：%s (%s)"
+    },
+    {
+      "name": "log_parts_deleted",
+      "value": "[parts] 已删除分卷：%s"
+    },
+    {
+      "name": "log_transcripts_parse_fail",
+      "value": "[transcripts] 解析预演失败：%s"
+    },
+    {
+      "name": "log_transcripts_download_fail",
+      "value": "[transcripts] 下载失败：%s"
+    },
+    {
+      "name": "log_import_preview_direct",
+      "value": "[导入] 预演：%s，直接写库"
+    },
+    {
+      "name": "log_import_apply_done",
+      "value": "[导入] 写库完成：%s"
+    },
+    {
+      "name": "log_import_preview_skip",
+      "value": "[导入] 预演：%s，无命中，跳过写库"
+    },
+    {
+      "name": "log_storage_unreadable",
+      "value": "[storage] %s：目录不可读"
+    },
+    {
+      "name": "log_db_ready",
+      "value": "索引库已就绪（WAL）"
+    },
+    {
+      "name": "log_scan_sandbox_empty",
+      "value": "[扫描] 沙箱 audio 目录为空（数据走 zip 下载入库，无需目录扫描）"
+    },
+    {
+      "name": "log_play_file_missing",
+      "value": "[播放] 找不到文件：%s"
+    },
+    {
+      "name": "log_play_fd_info",
+      "value": "[播放] fd=%s size=%s %s"
+    },
+    {
+      "name": "log_play_error",
+      "value": "[播放] 错误：%s（文件：%s）"
+    },
+    {
+      "name": "log_play_start_fail",
+      "value": "[播放] 启动失败：%s（文件：%s）"
+    },
+    {
+      "name": "log_play_start",
+      "value": "开始播放：%s"
+    },
+    {
+      "name": "log_spatial_sub_fail",
+      "value": "[空间音频] 订阅失败：%s"
+    },
+    {
+      "name": "log_spatial_support",
+      "value": "[空间音频] 设备支持=%s(%s) 开关=%s"
+    },
+    {
+      "name": "log_spatial_query_fail",
+      "value": "[空间音频] 查询失败：%s"
+    },
+    {
+      "name": "log_extract_empty",
+      "value": "[提取] 结果为空：%s"
+    },
+    {
+      "name": "log_play_zip_missing",
+      "value": "[播放] zip 不在沙箱：%s"
+    },
+    {
+      "name": "log_play_unzip_fail",
+      "value": "[播放] 解压失败：%s"
+    },
+    {
+      "name": "log_play_unzip_empty",
+      "value": "[播放] 解压结果为空文件：%s"
+    },
+    {
+      "name": "log_import_copy_fail",
+      "value": "[导入] 拷贝失败：%s"
+    },
+    {
+      "name": "log_import_read_fail",
+      "value": "[导入] 读取失败：%s"
+    },
+    {
+      "name": "log_import_err",
+      "value": "[导入] %s"
+    },
+    {
+      "name": "log_import_parsed",
+      "value": "[导入] 解析成功：%s 条，开始预演"
+    },
+    {
+      "name": "log_import_preview",
+      "value": "[导入] 预演：%s"
+    },
+    {
+      "name": "log_import_apply_fail",
+      "value": "[导入] 写库失败：%s"
+    },
+    {
+      "name": "log_rec_lang_cfg",
+      "value": "[识别] 语言 %s，跳过阈值 %ss，%s，压缩包=%s"
+    },
+    {
+      "name": "log_rec_model_load_fail",
+      "value": "[识别] 模型加载失败：%s"
+    },
+    {
+      "name": "log_rec_model_loaded",
+      "value": "[识别] 模型已加载：%s"
+    },
+    {
+      "name": "log_rec_transcribing",
+      "value": "[识别] 正在转写：%s"
+    },
+    {
+      "name": "log_rec_file_missing",
+      "value": "[识别] 找不到音频，标记失败：%s"
+    },
+    {
+      "name": "log_rec_stall_warn",
+      "value": "[识别] 注意：进度已 %ss 未变化，疑似卡住（可点停止）"
+    },
+    {
+      "name": "log_rec_interrupted",
+      "value": "[识别] 已中断：%s，已复位为待识别"
+    },
+    {
+      "name": "log_rec_queue_done",
+      "value": "[识别] 队列结束：本轮 %s 条，剩余 %s"
+    },
+    {
+      "name": "log_rec_stop_requested",
+      "value": "[识别] 已请求停止，当前条目已中断"
+    },
+    {
+      "name": "log_rec_queue_running",
+      "value": "[识别] 队列运行中，请先停止再单条识别"
+    },
+    {
+      "name": "log_rec_no_model",
+      "value": "[识别] 尚未导入模型，无法识别"
+    },
+    {
+      "name": "log_rec_model_load_fail_single",
+      "value": "[识别] 模型加载失败，无法单条识别"
+    },
+    {
+      "name": "log_rec_single_file_missing",
+      "value": "[识别] 找不到音频，单条识别失败：%s"
+    },
+    {
+      "name": "log_rec_single_done",
+      "value": "[识别] 单条完成：%s"
+    },
+    {
+      "name": "log_rec_reset_running",
+      "value": "[识别] 已复位识别中/待识别条目"
+    },
+    {
+      "name": "log_rec_reset_empty",
+      "value": "[识别] 已复位空文本条目 %s 条，重新排队"
+    },
+    {
+      "name": "log_rec_model_dir_missing",
+      "value": "[识别] 模型目录不存在：%s"
+    },
+    {
+      "name": "log_rec_model_dir_read_fail",
+      "value": "[识别] 模型目录读取失败：%s"
+    },
+    {
+      "name": "log_rec_models_found",
+      "value": "[识别] %s 共 %s 个文件%s"
+    },
+    {
+      "name": "log_zip_copy_fail",
+      "value": "[zip] 拷贝失败：%s"
+    },
+    {
+      "name": "log_part_download_fail",
+      "value": "[分卷] 下载失败，跳过：%s"
+    },
+    {
+      "name": "log_zip_enum_fail",
+      "value": "[zip] 枚举失败（不是合法 zip？）:%s"
+    },
+    {
+      "name": "log_zip_no_entries",
+      "value": "[zip] 没有找到任何条目:%s"
+    },
+    {
+      "name": "log_zip_entries",
+      "value": "[zip] %s：%s 条目，其中 wav %s"
+    },
+    {
+      "name": "log_scan_incremental",
+      "value": "[增量] 库内已有 %s 条记录"
+    },
+    {
+      "name": "log_scan_zip_start",
+      "value": "[扫描-zip] %s：%s"
+    },
+    {
+      "name": "log_scan_dir_start",
+      "value": "[扫描] %s：%s"
+    },
+    {
+      "name": "log_scan_done",
+      "value": "[完成] 扫描 %s，更新 %s，跳过(未变化) %s，失败 %s"
+    },
+    {
+      "name": "log_scan_zip_entries",
+      "value": "[扫描-zip] %s：%s（%s 个条目）"
+    },
+    {
+      "name": "log_scan_zip_done",
+      "value": "[完成-zip] 扫描 %s，更新 %s，跳过 %s"
+    },
+    {
+      "name": "log_scan_dir_unreadable",
+      "value": "[跳过] 目录不可读：%s"
+    },
+    {
+      "name": "sort_name",
+      "value": "名称"
+    },
+    {
+      "name": "sort_size",
+      "value": "大小"
+    },
+    {
+      "name": "sort_duration",
+      "value": "时长"
     }
   ]
 }

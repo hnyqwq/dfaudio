@@ -5,7 +5,7 @@ import { audio } from '@kit.AudioKit';
 import { image } from '@kit.ImageKit';
 import { common } from '@kit.AbilityKit';
 import { AudioItem } from '../core/model/AudioItem';
-import { AppState } from './AppState';
+import { AppState, logStr } from './AppState';
 
 import dfaudio, { ZipEntryNative } from 'libdfaudio.so';
 
@@ -34,7 +34,7 @@ export class PlayService {
     PlayService.queueIndex = PlayService.indexOfKey(key);
     const localPath = await PlayService.materialize(item, context);
     if (localPath === null) {
-      AppState.log(`[播放] 找不到文件: ${item.relPath}`);
+      AppState.log(logStr($r('app.string.log_play_file_missing'), item.relPath));
       return;
     }
 
@@ -42,10 +42,10 @@ export class PlayService {
     const avPlayer = await media.createAVPlayer();
     const file = fs.openSync(localPath, fs.OpenMode.READ_ONLY);
     const st = fs.statSync(localPath);
-    AppState.log(`[播放] fd=${file.fd} size=${st.size} ${localPath}`);
+    AppState.log(logStr($r('app.string.log_play_fd_info'), String(file.fd), String(st.size), localPath));
 
     avPlayer.on('error', (err: BusinessError) => {
-      AppState.log(`[播放] 错误: ${err.message}`);
+      AppState.log(logStr($r('app.string.log_play_error'), String(err.message), localPath));
     });
     avPlayer.on('stateChange', (state: string) => {
       if (state === 'completed') {
@@ -89,7 +89,7 @@ export class PlayService {
         PlayService.openFd = file.fd;
       });
     } catch (e) {
-      AppState.log(`[播放] 启动失败: ${String(e)} (文件: ${localPath})`);
+      AppState.log(logStr($r('app.string.log_play_start_fail'), String(e), localPath));
       PlayService.closeOpenFd();
       PlayService.player = null;
       PlayService.currentKey = '';
@@ -118,7 +118,7 @@ export class PlayService {
       await PlayService.reportState(AVSessionManager.PlaybackState.PLAYBACK_STATE_PLAY, avPlayer.duration);
     }
     AppStorage.setOrCreate<number>('playDur', avPlayer.duration);
-    AppState.log(`开始播放：${item.fileName}`);
+    AppState.log(logStr($r('app.string.log_play_start'), item.fileName));
   }
 
   /** 加载应用图标作为播控封面 */
@@ -189,7 +189,7 @@ export class PlayService {
         PlayService.logSpatialStatus();
       });
     } catch (e) {
-      AppState.log(`[空间音频] 订阅失败: ${String(e)}`);
+      AppState.log(logStr($r('app.string.log_spatial_sub_fail'), String(e)));
     }
   }
 
@@ -210,9 +210,9 @@ export class PlayService {
       }
       const enabled = spatial.isSpatializationEnabledForCurrentDevice();
       AppStorage.setOrCreate<boolean>('spatialActive', enabled && supported);
-      AppState.log(`[空间音频] 设备支持=${supported}(${supportedNames}) 开关=${enabled}`);
+      AppState.log(logStr($r('app.string.log_spatial_support'), String(supported), supportedNames, String(enabled)));
     } catch (e) {
-      AppState.log(`[空间音频] 查询失败: ${String(e)}`);
+      AppState.log(logStr($r('app.string.log_spatial_query_fail'), String(e)));
     }
   }
 
@@ -321,7 +321,7 @@ export class PlayService {
     const dest = `${dir}/${item.fileName}`;
     fs.copyFileSync(src, dest);
     if (!fs.accessSync(dest) || fs.statSync(dest).size <= 0) {
-      AppState.log(`[提取] 结果为空: ${item.fileName}`);
+      AppState.log(logStr($r('app.string.log_extract_empty'), item.fileName));
       return null;
     }
     return dest;
@@ -401,7 +401,7 @@ export class PlayService {
 
     const zipPath = `${context.filesDir}/zips/${item.root}`;
     if (!fs.accessSync(zipPath)) {
-      AppState.log(`[播放] zip 不在沙箱: ${item.root}`);
+      AppState.log(logStr($r('app.string.log_play_zip_missing'), item.root));
       return null;
     }
 
@@ -449,11 +449,11 @@ export class PlayService {
       }
       const ok: boolean = dfaudio.extractEntry(zipPath, offset, dest) as boolean;
       if (!ok) {
-        AppState.log(`[播放] 解压失败: ${item.relPath}`);
+        AppState.log(logStr($r('app.string.log_play_unzip_fail'), item.relPath));
         return null;
       }
       if (fs.statSync(dest).size <= 0) {
-        AppState.log(`[播放] 解压结果为空文件: ${item.relPath}`);
+        AppState.log(logStr($r('app.string.log_play_unzip_empty'), item.relPath));
         return null;
       }
     }

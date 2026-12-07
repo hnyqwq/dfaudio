@@ -2,7 +2,7 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { picker } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
 import { parseTranscriptFile, TranscriptTransfer, TranscriptFile, TranscriptImportPlan, TranscriptImportOutcome } from '../core/services/TranscriptTransfer';
-import { AppState } from './AppState';
+import { AppState, logStr } from './AppState';
 
 /** 手动导入识别结果 JSON：选择器 -> 解析 -> 预演 -> 确认 -> 写库 */
 export class TranscriptImporter {
@@ -20,7 +20,7 @@ export class TranscriptImporter {
     try {
       fs.copyFileSync(uris[0], tmp);
     } catch (e) {
-      AppState.log(`[导入] 拷贝失败: ${String(e)}`);
+      AppState.log(logStr($r('app.string.log_import_copy_fail'), String(e)));
       return null;
     }
 
@@ -28,7 +28,7 @@ export class TranscriptImporter {
     try {
       jsonText = fs.readTextSync(tmp);
     } catch (e) {
-      AppState.log(`[导入] 读取失败: ${String(e)}`);
+      AppState.log(logStr($r('app.string.log_import_read_fail'), String(e)));
       return null;
     }
 
@@ -36,13 +36,13 @@ export class TranscriptImporter {
     const file = parsed[0];
     const err = parsed[1];
     if (file === null) {
-      AppState.log(`[导入] ${err}`);
+      AppState.log(logStr($r('app.string.log_import_err'), String(err)));
       return null;
     }
-    AppState.log(`[导入] 解析成功：${file.count} 条，开始预演`);
+    AppState.log(logStr($r('app.string.log_import_parsed'), String(file.count)));
 
     const plan = await TranscriptTransfer.plan(AppState.db, file);
-    AppState.log(`[导入] 预演：${plan.describe()}`);
+    AppState.log(logStr($r('app.string.log_import_preview'), plan.describe()));
     return [file, plan];
   }
 
@@ -53,19 +53,19 @@ export class TranscriptImporter {
     try {
       jsonText = fs.readTextSync(path);
     } catch (e) {
-      AppState.log(`[导入] 读取失败: ${String(e)}`);
+      AppState.log(logStr($r('app.string.log_import_read_fail'), String(e)));
       return null;
     }
     const parsed = parseTranscriptFile(jsonText);
     const file = parsed[0];
     const err = parsed[1];
     if (file === null) {
-      AppState.log(`[导入] ${err}`);
+      AppState.log(logStr($r('app.string.log_import_err'), String(err)));
       return null;
     }
-    AppState.log(`[导入] 解析成功：${file.count} 条，开始预演`);
+    AppState.log(logStr($r('app.string.log_import_parsed'), String(file.count)));
     const plan = await TranscriptTransfer.plan(AppState.db, file);
-    AppState.log(`[导入] 预演：${plan.describe()}`);
+    AppState.log(logStr($r('app.string.log_import_preview'), plan.describe()));
     return [file, plan];
   }
 
@@ -73,10 +73,10 @@ export class TranscriptImporter {
   static async apply(context: common.UIAbilityContext, file: TranscriptFile): Promise<TranscriptImportOutcome | null> {
     try {
       const outcome = await TranscriptTransfer.apply(AppState.db, file, null);
-      AppState.log(`[导入] 写库完成：${outcome.describe()}`);
+      AppState.log(logStr($r('app.string.log_import_apply_done'), outcome.describe()));
       return outcome;
     } catch (e) {
-      AppState.log(`[导入] 写库失败: ${String(e)}`);
+      AppState.log(logStr($r('app.string.log_import_apply_fail'), String(e)));
       return null;
     }
   }

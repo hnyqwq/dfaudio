@@ -5,6 +5,12 @@ import { IndexDb } from '../core/data/IndexDb';
 import { Scanner, ScanRoot, ScanProgress, ScanStats } from '../core/services/Scanner';
 import { DEFAULT_SERVER_BASE } from './RemoteCatalog';
 
+/** 本地化日志文案：按资源取当前语言字符串（无占位符时不带参数） */
+export function logStr(res: Resource, ...args: string[]): string {
+  const ctx = AppStorage.get<common.UIAbilityContext>('context');
+  return ctx?.resourceManager.getStringSync(res, ...args) ?? '';
+}
+
 /** 全局单例：数据库、扫描器与共享状态 */
 export class AppState {
   static db: IndexDb = new IndexDb();
@@ -36,7 +42,7 @@ export class AppState {
     // 广播数据库就绪：页面据此触发下载补扫（页面 aboutToAppear 可能早于建库完成）
     AppStorage.setOrCreate<number>('dbReadyTick', Date.now());
     AppStorage.setOrCreate<string>('logText', '暂无日志');
-    AppState.log('索引库已就绪（WAL）');
+    AppState.log(logStr($r('app.string.log_db_ready')));
   }
 
   /** 保存规则预设（AppStorage + 持久化） */
@@ -123,7 +129,7 @@ export class AppState {
       }
     }
     if (roots.length === 0) {
-      AppState.log('[扫描] 沙箱 audio 目录为空（数据走 zip 下载入库，无需目录扫描）');
+      AppState.log(logStr($r('app.string.log_scan_sandbox_empty')));
       return;
     }
     const presetId = AppStorage.get<string>('presetId') ?? 'df';

@@ -655,6 +655,262 @@
     {
       "name": "zip_stats_fmt",
       "value": "zip %s: Total %s · New/Updated %s · Skipped %s"
+    },
+    {
+      "name": "log_extract_fail",
+      "value": "[Extract] Failed: %s"
+    },
+    {
+      "name": "log_extract_saved",
+      "value": "[Extract] Saved: %s"
+    },
+    {
+      "name": "log_parts_del_fail",
+      "value": "[Parts] Delete failed: %s (%s)"
+    },
+    {
+      "name": "log_parts_deleted",
+      "value": "[Parts] Archive deleted: %s"
+    },
+    {
+      "name": "log_transcripts_parse_fail",
+      "value": "[Transcripts] Failed to parse preview: %s"
+    },
+    {
+      "name": "log_transcripts_download_fail",
+      "value": "[Transcripts] Download failed: %s"
+    },
+    {
+      "name": "log_import_preview_direct",
+      "value": "[Import] Preview: %s, applying directly"
+    },
+    {
+      "name": "log_import_apply_done",
+      "value": "[Import] Applied: %s"
+    },
+    {
+      "name": "log_import_preview_skip",
+      "value": "[Import] Preview: %s, no matches, skipped"
+    },
+    {
+      "name": "log_storage_unreadable",
+      "value": "[Storage] %s: directory unreadable"
+    },
+    {
+      "name": "log_db_ready",
+      "value": "Index database ready (WAL)"
+    },
+    {
+      "name": "log_scan_sandbox_empty",
+      "value": "[Scan] Sandbox audio dir is empty (data loads from zip archives)"
+    },
+    {
+      "name": "log_play_file_missing",
+      "value": "[Play] File not found: %s"
+    },
+    {
+      "name": "log_play_fd_info",
+      "value": "[Play] fd=%s size=%s %s"
+    },
+    {
+      "name": "log_play_error",
+      "value": "[Play] Error: %s (file: %s)"
+    },
+    {
+      "name": "log_play_start_fail",
+      "value": "[Play] Start failed: %s (file: %s)"
+    },
+    {
+      "name": "log_play_start",
+      "value": "Playing: %s"
+    },
+    {
+      "name": "log_spatial_sub_fail",
+      "value": "[Spatial] Subscription failed: %s"
+    },
+    {
+      "name": "log_spatial_support",
+      "value": "[Spatial] Supported=%s(%s) Enabled=%s"
+    },
+    {
+      "name": "log_spatial_query_fail",
+      "value": "[Spatial] Query failed: %s"
+    },
+    {
+      "name": "log_extract_empty",
+      "value": "[Extract] Empty result: %s"
+    },
+    {
+      "name": "log_play_zip_missing",
+      "value": "[Play] zip not in sandbox: %s"
+    },
+    {
+      "name": "log_play_unzip_fail",
+      "value": "[Play] Unzip failed: %s"
+    },
+    {
+      "name": "log_play_unzip_empty",
+      "value": "[Play] Unzipped file is empty: %s"
+    },
+    {
+      "name": "log_import_copy_fail",
+      "value": "[Import] Copy failed: %s"
+    },
+    {
+      "name": "log_import_read_fail",
+      "value": "[Import] Read failed: %s"
+    },
+    {
+      "name": "log_import_err",
+      "value": "[Import] %s"
+    },
+    {
+      "name": "log_import_parsed",
+      "value": "[Import] Parsed %s entries, previewing"
+    },
+    {
+      "name": "log_import_preview",
+      "value": "[Import] Preview: %s"
+    },
+    {
+      "name": "log_import_apply_fail",
+      "value": "[Import] Apply failed: %s"
+    },
+    {
+      "name": "log_rec_lang_cfg",
+      "value": "[Rec] Language %s, skip threshold %ss, %s, archive=%s"
+    },
+    {
+      "name": "log_rec_model_load_fail",
+      "value": "[Rec] Model load failed: %s"
+    },
+    {
+      "name": "log_rec_model_loaded",
+      "value": "[Rec] Model loaded: %s"
+    },
+    {
+      "name": "log_rec_transcribing",
+      "value": "[Rec] Transcribing: %s"
+    },
+    {
+      "name": "log_rec_file_missing",
+      "value": "[Rec] Audio not found, marked failed: %s"
+    },
+    {
+      "name": "log_rec_stall_warn",
+      "value": "[Rec] Progress unchanged for %ss, may be stuck (tap Stop)"
+    },
+    {
+      "name": "log_rec_interrupted",
+      "value": "[Rec] Interrupted: %s, reset to pending"
+    },
+    {
+      "name": "log_rec_queue_done",
+      "value": "[Rec] Queue finished: %s done this round, %s left"
+    },
+    {
+      "name": "log_rec_stop_requested",
+      "value": "[Rec] Stop requested, current item interrupted"
+    },
+    {
+      "name": "log_rec_queue_running",
+      "value": "[Rec] Queue is running, stop it before single-item recognition"
+    },
+    {
+      "name": "log_rec_no_model",
+      "value": "[Rec] No model imported, recognition unavailable"
+    },
+    {
+      "name": "log_rec_model_load_fail_single",
+      "value": "[Rec] Model load failed, single-item recognition unavailable"
+    },
+    {
+      "name": "log_rec_single_file_missing",
+      "value": "[Rec] Audio not found, single-item recognition failed: %s"
+    },
+    {
+      "name": "log_rec_single_done",
+      "value": "[Rec] Single-item done: %s"
+    },
+    {
+      "name": "log_rec_reset_running",
+      "value": "[Rec] Reset running/pending items"
+    },
+    {
+      "name": "log_rec_reset_empty",
+      "value": "[Rec] Reset %s empty-text items, re-queued"
+    },
+    {
+      "name": "log_rec_model_dir_missing",
+      "value": "[Rec] Model directory missing: %s"
+    },
+    {
+      "name": "log_rec_model_dir_read_fail",
+      "value": "[Rec] Model directory read failed: %s"
+    },
+    {
+      "name": "log_rec_models_found",
+      "value": "[Rec] %s has %s files%s"
+    },
+    {
+      "name": "log_zip_copy_fail",
+      "value": "[zip] Copy failed: %s"
+    },
+    {
+      "name": "log_part_download_fail",
+      "value": "[Part] Download failed, skipped: %s"
+    },
+    {
+      "name": "log_zip_enum_fail",
+      "value": "[zip] Enumeration failed (not a valid zip?): %s"
+    },
+    {
+      "name": "log_zip_no_entries",
+      "value": "[zip] No entries found: %s"
+    },
+    {
+      "name": "log_zip_entries",
+      "value": "[zip] %s: %s entries, %s wav"
+    },
+    {
+      "name": "log_scan_incremental",
+      "value": "[Incremental] %s records already in database"
+    },
+    {
+      "name": "log_scan_zip_start",
+      "value": "[Scan-zip] %s: %s"
+    },
+    {
+      "name": "log_scan_dir_start",
+      "value": "[Scan] %s: %s"
+    },
+    {
+      "name": "log_scan_done",
+      "value": "[Done] Scanned %s, updated %s, skipped (unchanged) %s, failed %s"
+    },
+    {
+      "name": "log_scan_zip_entries",
+      "value": "[Scan-zip] %s: %s (%s entries)"
+    },
+    {
+      "name": "log_scan_zip_done",
+      "value": "[Done-zip] Scanned %s, updated %s, skipped %s"
+    },
+    {
+      "name": "log_scan_dir_unreadable",
+      "value": "[Skip] Directory unreadable: %s"
+    },
+    {
+      "name": "sort_name",
+      "value": "Name"
+    },
+    {
+      "name": "sort_size",
+      "value": "Size"
+    },
+    {
+      "name": "sort_duration",
+      "value": "Duration"
     }
   ]
 }
