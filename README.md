@@ -1,6 +1,6 @@
 # 星河星语 Xinghe Xingyu
 
-HarmonyOS（鸿蒙）端音频库浏览与离线语音识别应用。对大体量 WwiseAudio 音频导出目录（约 7.6 万条 / 16GB 级别）进行全量分类入库、按分区树浏览试听、离线 Whisper 语音识别，并提供变速播放（0.75x–2.0x，AVPlayer 原生档位；变调播放待 SoundTouch 原生集成后支持）与识别结果导入导出。
+HarmonyOS（鸿蒙）端音频库浏览与离线语音识别应用。对大体量 WwiseAudio 音频导出目录（约 7.6 万条 / 16GB 级别）进行全量分类入库、按分区树浏览试听、离线 Whisper 语音识别，并提供变速播放（0.75x–2.0x，AVPlayer 原生档位）与识别结果导入导出。
 
 > 原项目：[DFAudioStudio（桌面版）](https://github.com/pufferpan/DFAudioStudio) —— 本应用为其鸿蒙端复刻实现，分类规则、索引结构与识别结果交换格式与桌面版互通。
 
