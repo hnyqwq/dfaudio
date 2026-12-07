@@ -647,6 +647,14 @@
     {
       "name": "scope_all_zip",
       "value": "压缩包：全部"
+    },
+    {
+      "name": "stats_line_fmt",
+      "value": "共 %s · 新/更 %s · 跳过 %s · 失败 %s"
+    },
+    {
+      "name": "zip_stats_fmt",
+      "value": "zip %s：共 %s · 新/更 %s · 跳过 %s"
     }
   ]
 }

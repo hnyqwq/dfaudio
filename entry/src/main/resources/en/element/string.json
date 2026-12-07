@@ -647,6 +647,14 @@
     {
       "name": "scope_all_zip",
       "value": "Archive: All"
+    },
+    {
+      "name": "stats_line_fmt",
+      "value": "Total %s · New/Updated %s · Skipped %s · Failed %s"
+    },
+    {
+      "name": "zip_stats_fmt",
+      "value": "zip %s: Total %s · New/Updated %s · Skipped %s"
     }
   ]
 }

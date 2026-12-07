@@ -1,5 +1,6 @@
 import { preferences } from '@kit.ArkData';
 import { fileIo as fs } from '@kit.CoreFileKit';
+import { common } from '@kit.AbilityKit';
 import { IndexDb } from '../core/data/IndexDb';
 import { Scanner, ScanRoot, ScanProgress, ScanStats } from '../core/services/Scanner';
 import { DEFAULT_SERVER_BASE } from './RemoteCatalog';
@@ -130,7 +131,12 @@ export class AppState {
     const noopProgress = (p: ScanProgress): void => {};
     const noopLog = (msg: string): void => AppState.log(msg);
     const stats: ScanStats = await scanner.scan(roots, noopProgress, noopLog);
-    AppState.lastStats =
-      `共 ${stats.totalFiles} · 新/更 ${stats.newOrUpdated} · 跳过 ${stats.skipped} · 失败 ${stats.failed}`;
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx !== undefined) {
+      AppState.lastStats = ctx.resourceManager.getStringSync($r('app.string.stats_line_fmt'),
+        String(stats.totalFiles), String(stats.newOrUpdated), String(stats.skipped), String(stats.failed));
+    } else {
+      AppState.lastStats = `共 ${stats.totalFiles} · 新/更 ${stats.newOrUpdated} · 跳过 ${stats.skipped} · 失败 ${stats.failed}`;
+    }
   }
 }

@@ -119,7 +119,13 @@ export class ZipImporter {
     root.zipPath = zipPath;
     const noopProgress = (p: ScanProgress): void => {};
     const stats = await scanner.scanZip(root, entries, noopProgress, (msg: string) => AppState.log(msg));
-    AppState.lastStats = `zip ${name}：共 ${stats.totalFiles} · 新/更 ${stats.newOrUpdated} · 跳过 ${stats.skipped}`;
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx !== undefined) {
+      AppState.lastStats = ctx.resourceManager.getStringSync($r('app.string.zip_stats_fmt'), name,
+        String(stats.totalFiles), String(stats.newOrUpdated), String(stats.skipped));
+    } else {
+      AppState.lastStats = `zip ${name}：共 ${stats.totalFiles} · 新/更 ${stats.newOrUpdated} · 跳过 ${stats.skipped}`;
+    }
     return stats;
   }
 
