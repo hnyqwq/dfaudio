@@ -43,6 +43,8 @@ export struct BrowsePage {
   @State selCategory: number = -1;
   @State subCategory: string = '';
   @State subCats: string[] = [];
+  @State tagCats: string[] = [];
+  @State selTag: string = '';
   @State favItems: AudioItem[] = [];
   @State availableZips: string[] = [];
   @State sortBy: string = 'name';
@@ -143,6 +145,7 @@ export struct BrowsePage {
   async refreshSubCats(): Promise<void> {
     if (!AppState.ready) return;
     this.subCats = await AppState.db.querySubCategories(this.selCategory >= 0 ? this.selCategory : null);
+    this.tagCats = await AppState.db.queryTags(this.selCategory >= 0 ? this.selCategory : null);
   }
 
   /** 时长格式化：m:ss */
@@ -174,7 +177,7 @@ export struct BrowsePage {
       }
       const filter: BrowseFilter = {
         category: this.selCategory >= 0 ? this.selCategory : null,
-        tag: null,
+        tag: this.selTag.length > 0 ? this.selTag : null,
         subCategory: this.subCategory.length > 0 ? this.subCategory : null,
         search: this.search, onlyDone: false,
         sortBy: this.sortBy, desc: this.sortDesc
@@ -241,6 +244,7 @@ export struct BrowsePage {
                   if (this.selCategory === opt.value) return;
                   this.selCategory = opt.value;
                   this.subCategory = '';
+                  this.selTag = '';
                   this.refreshSubCats();
                   this.load();
                 })
@@ -253,8 +257,8 @@ export struct BrowsePage {
       }
       .width('100%')
 
-      // 子分类 chips（选中大类后显示，二级筛选）
-      if (this.subCats.length > 0) {
+      // 子分类 chips + 标签筛选（选中大类后显示，二级筛选与标签筛选同一行横向滚动）
+      if (this.subCats.length > 0 || this.tagCats.length > 0) {
         Scroll() {
           Row({ space: 8 }) {
             Text($r('app.string.cat_all'))
@@ -283,6 +287,19 @@ export struct BrowsePage {
                   this.load();
                 })
             }, (sub: string) => sub)
+            ForEach(this.tagCats, (tg: string) => {
+              Text(tagStr(tg))
+                .fontSize(12)
+                .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+                .borderRadius(12)
+                .border({ width: 1, color: this.selTag === tg ? $r('app.color.accent_blue') : $r('app.color.divider') })
+                .backgroundColor(this.selTag === tg ? $r('app.color.icon_bg') : $r('app.color.page_background'))
+                .fontColor(this.selTag === tg ? $r('app.color.accent_blue') : $r('app.color.text_secondary'))
+                .onClick(() => {
+                  this.selTag = this.selTag === tg ? '' : tg;
+                  this.load();
+                })
+            }, (tg: string) => `tag_${tg}`)
           }
         }
         .scrollable(ScrollDirection.Horizontal)

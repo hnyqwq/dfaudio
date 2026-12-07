@@ -194,6 +194,29 @@ export class IndexDb {
     return out;
   }
 
+  /** 标签筛选候选：事件/地图/阵营/场景标签去重合集（可按大类过滤） */
+  async queryTags(category: number | null): Promise<string[]> {
+    const s = this.store;
+    if (s === null) return [];
+    const catCond = category === null ? '' : 'Category=? AND ';
+    const args: relationalStore.ValueType[] = category === null
+      ? [] : [category, category, category, category];
+    const rs = await s.querySql(
+      `SELECT DISTINCT v FROM (
+         SELECT EventTag AS v FROM ${TABLE} WHERE ${catCond}EventTag != ''
+         UNION SELECT MapTag AS v FROM ${TABLE} WHERE ${catCond}MapTag != ''
+         UNION SELECT SideTag AS v FROM ${TABLE} WHERE ${catCond}SideTag != ''
+         UNION SELECT SceneTag AS v FROM ${TABLE} WHERE ${catCond}SceneTag != ''
+       ) WHERE v != '' ORDER BY v`, args);
+    const out: string[] = [];
+    while (rs.goToNextRow()) {
+      const v = rs.getString(rs.getColumnIndex('v'));
+      if (v.length > 0) out.push(v);
+    }
+    rs.close();
+    return out;
+  }
+
   /** 分区统计（生成导航树用） */
   async countBy(column: string): Promise<Map<string, number>> {
     const out = new Map<string, number>();
