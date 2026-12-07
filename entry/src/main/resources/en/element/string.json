@@ -657,6 +657,10 @@
       "value": "zip %s: Total %s · New/Updated %s · Skipped %s"
     },
     {
+      "name": "player_mode_desc",
+      "value": "Only takes effect during audio playback"
+    },
+    {
       "name": "log_extract_fail",
       "value": "[Extract] Failed: %s"
     },

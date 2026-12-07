@@ -216,6 +216,25 @@ export struct SettingsPanel {
   build() {
     Scroll() {
       Column({ space: 12 }) {
+        Text($r('app.string.player_bar_style')).fontSize(17).fontWeight(FontWeight.Medium)
+        TabSegmentButtonV2({
+          items: new SegmentButtonV2Items([
+            new SegmentButtonV2Item({ text: $r('app.string.player_mode_minibar') }),
+            new SegmentButtonV2Item({ text: $r('app.string.player_mode_classic') })
+          ]),
+          selectedIndex: this.playerBarMode === 'classic' ? 1 : 0,
+          $selectedIndex: (index: number): void => {
+            const mode = index === 1 ? 'classic' : 'miniBar';
+            if (mode !== this.playerBarMode) {
+              this.playerBarMode = mode;
+              AppState.savePlayerBarMode(mode);
+            }
+          }
+        })
+        .width('100%')
+        Text($r('app.string.player_mode_desc'))
+          .fontSize(12).fontColor($r('app.color.text_secondary'))
+
         Text($r('app.string.preset_title')).fontSize(17).fontWeight(FontWeight.Medium)
         Text($r('app.string.preset_hint'))
           .fontSize(13).fontColor($r('app.color.text_secondary'))
@@ -384,25 +403,6 @@ export struct SettingsPanel {
         Text($r('app.string.storage_clean_note'))
           .fontSize(12)
           .fontColor($r('app.color.text_secondary'))
-
-        Row({ space: 8 }) {
-          Text($r('app.string.player_bar_style')).fontSize(14).layoutWeight(1)
-          TabSegmentButtonV2({
-            items: new SegmentButtonV2Items([
-              new SegmentButtonV2Item({ text: $r('app.string.player_mode_minibar') }),
-              new SegmentButtonV2Item({ text: $r('app.string.player_mode_classic') })
-            ]),
-            selectedIndex: this.playerBarMode === 'classic' ? 1 : 0,
-            $selectedIndex: (index: number): void => {
-              const mode = index === 1 ? 'classic' : 'miniBar';
-              if (mode !== this.playerBarMode) {
-                this.playerBarMode = mode;
-                AppState.savePlayerBarMode(mode);
-              }
-            }
-          })
-        }
-        .width('100%')
 
         Text($r('app.string.settings_recognition')).fontSize(17).fontWeight(FontWeight.Medium).margin({ top: 16 })
         Text($r('app.string.settings_recognition_hint'))

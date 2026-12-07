@@ -657,6 +657,10 @@
       "value": "zip %s：共 %s · 新/更 %s · 跳过 %s"
     },
     {
+      "name": "player_mode_desc",
+      "value": "仅在音频播放时生效"
+    },
+    {
       "name": "log_extract_fail",
       "value": "[提取] 失败：%s"
     },
