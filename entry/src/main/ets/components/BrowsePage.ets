@@ -415,7 +415,16 @@ export struct BrowsePage {
                   Text(tagStr(it.subCategory)).fontSize(12).fontColor($r('app.color.text_secondary'))
                 }
                 if (it.sceneTag.length > 0) {
-                  Text(it.sceneTag).fontSize(12).fontColor($r('app.color.text_secondary'))
+                  Text(tagStr(it.sceneTag)).fontSize(12).fontColor($r('app.color.text_secondary'))
+                }
+                if (it.eventTag.length > 0) {
+                  Text(tagStr(it.eventTag)).fontSize(12).fontColor($r('app.color.ok'))
+                }
+                if (it.mapTag.length > 0) {
+                  Text(tagStr(it.mapTag)).fontSize(12).fontColor($r('app.color.text_secondary'))
+                }
+                if (it.sideTag.length > 0) {
+                  Text(tagStr(it.sideTag)).fontSize(12).fontColor($r('app.color.text_secondary'))
                 }
                 if (it.text.length > 0) {
                   Text($r('app.string.recognized_tag')).fontSize(12).fontColor($r('app.color.ok'))

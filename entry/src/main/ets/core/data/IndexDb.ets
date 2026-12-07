@@ -163,6 +163,9 @@ export class IndexDb {
       it.durationSec = rs.getDouble(rs.getColumnIndex('DurationSec'));
       it.category = rs.getLong(rs.getColumnIndex('Category')) as AudioCategory;
       it.subCategory = rs.getString(rs.getColumnIndex('SubCategory'));
+      it.eventTag = rs.getString(rs.getColumnIndex('EventTag'));
+      it.mapTag = rs.getString(rs.getColumnIndex('MapTag'));
+      it.sideTag = rs.getString(rs.getColumnIndex('SideTag'));
       it.sceneTag = rs.getString(rs.getColumnIndex('SceneTag'));
       it.operator = rs.getString(rs.getColumnIndex('Operator'));
       it.status = rs.getLong(rs.getColumnIndex('Status')) as TranscribeStatus;
@@ -240,6 +243,9 @@ export class IndexDb {
       it.durationSec = rs.getDouble(rs.getColumnIndex('DurationSec'));
       it.category = rs.getLong(rs.getColumnIndex('Category')) as AudioCategory;
       it.subCategory = rs.getString(rs.getColumnIndex('SubCategory'));
+      it.eventTag = rs.getString(rs.getColumnIndex('EventTag'));
+      it.mapTag = rs.getString(rs.getColumnIndex('MapTag'));
+      it.sideTag = rs.getString(rs.getColumnIndex('SideTag'));
       it.text = rs.getString(rs.getColumnIndex('Text'));
       it.segmentsJson = rs.getString(rs.getColumnIndex('SegmentsJson'));
       items.push(it);
