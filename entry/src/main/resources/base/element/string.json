@@ -310,11 +310,19 @@
     },
     {
       "name": "stop_recognize",
-      "value": "停止（当前条目后退出）"
+      "value": "停止识别"
     },
     {
       "name": "start_recognize",
-      "value": "开始识别（手动）"
+      "value": "开始识别"
+    },
+    {
+      "name": "reset_empty_btn",
+      "value": "重跑空结果"
+    },
+    {
+      "name": "reset_empty_desc",
+      "value": "把已识别但文本为空的条目重新排队"
     },
     {
       "name": "progress_fmt",

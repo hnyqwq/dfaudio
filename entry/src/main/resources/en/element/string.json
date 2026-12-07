@@ -310,11 +310,19 @@
     },
     {
       "name": "stop_recognize",
-      "value": "Stop (finishes current item)"
+      "value": "Stop"
     },
     {
       "name": "start_recognize",
-      "value": "Start (manual)"
+      "value": "Start"
+    },
+    {
+      "name": "reset_empty_btn",
+      "value": "Re-run empty results"
+    },
+    {
+      "name": "reset_empty_desc",
+      "value": "Re-queue items that finished with empty text"
     },
     {
       "name": "progress_fmt",

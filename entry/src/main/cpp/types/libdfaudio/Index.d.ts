@@ -6,6 +6,9 @@ export interface ZipEntryNative {
 
 export const listZipEntries: (zipPath: string) => ZipEntryNative[];
 export const extractEntry: (zipPath: string, offset: number, destPath: string) => boolean;
-export const whisperLoad: (modelPath: string) => boolean;
+export const whisperLoad: (modelPath: string) => Promise<boolean>;
 export const whisperLoaded: () => boolean;
-export const whisperTranscribe: (wavPath: string, language: string) => string;
+export const whisperCancel: () => void;
+export const whisperProgress: () => number;
+export const whisperEncodeInfo: () => number;
+export const whisperTranscribe: (wavPath: string, language: string) => Promise<string>;

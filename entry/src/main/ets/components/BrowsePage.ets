@@ -1,9 +1,11 @@
 import { AppState } from '../services/AppState';
 import { PlayService } from '../services/PlayService';
+import { TranscriptionQueue } from '../services/TranscriptionQueue';
 import { AudioItem, CATEGORY_NAMES } from '../core/model/AudioItem';
 import { BrowseFilter } from '../core/data/IndexDb';
 import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
+import { promptAction } from '@kit.ArkUI';
 
 /** 分类筛选选项：-1 = 全部 */
 class CatOption {
@@ -45,6 +47,8 @@ export struct BrowsePage {
   @State sortBy: string = 'name';
   @State sortDesc: boolean = false;
   @State sortIndex: number = 0;
+  @State detailItem: AudioItem | null = null;
+  @State detailOpen: boolean = false;
   @StorageProp('nowPlayingTitle') nowPlayingTitle: string = '';
   @StorageProp('playPos') playPos: number = 0;
   @StorageProp('playDur') playDur: number = 0;
@@ -109,16 +113,20 @@ export struct BrowsePage {
       AppState.log(`[提取] 失败: ${it.fileName}`);
       return;
     }
+    // 首次提取时 getKv 返回空串，JSON.parse('') 会抛异常，需先判空
+    let arr: AudioItem[] = [];
     try {
-      const arr = JSON.parse(await AppState.db.getKv('extractedItems')) as AudioItem[];
-      if (!arr.some(f => `${f.root}|${f.relPath}` === `${it.root}|${it.relPath}`)) {
-        arr.push(it);
-        await AppState.db.setKv('extractedItems', JSON.stringify(arr));
-      }
+      const raw = await AppState.db.getKv('extractedItems');
+      if (raw.length > 0) arr = JSON.parse(raw) as AudioItem[];
     } catch (e) {
-      // 忽略记录失败
+      arr = [];
+    }
+    if (!arr.some(f => `${f.root}|${f.relPath}` === `${it.root}|${it.relPath}`)) {
+      arr.push(it);
+      await AppState.db.setKv('extractedItems', JSON.stringify(arr));
     }
     AppState.log(`[提取] 已保存: ${it.fileName}`);
+    promptAction.showToast({ message: `已提取：${it.fileName}`, duration: 2000 });
   }
 
   /** 大类切换后刷新子分类候选 */
@@ -409,6 +417,11 @@ export struct BrowsePage {
               if (it.text.length > 0) {
                 Text(it.text).fontSize(13).fontColor($r('app.color.text_secondary')).maxLines(2)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .onClick(() => {
+                    // 点识别文本查看全文，不触发整行播放
+                    this.detailItem = it;
+                    this.detailOpen = true;
+                  })
               }
             }
             .alignItems(HorizontalAlign.Start)
@@ -425,7 +438,7 @@ export struct BrowsePage {
             })
           }
           .swipeAction({ end: this.swipeEnd(it) })
-        }, (it: AudioItem) => it.id.toString())
+        }, (it: AudioItem) => `${it.id}_${it.updatedAt}_${it.text.length}`)
         // 底部避让占位：跟随内容滚动，不占固定区域
         ListItem() {
           Column()
@@ -441,12 +454,77 @@ export struct BrowsePage {
     .width('100%')
     .height('100%')
     .padding({ left: 8, right: 8, top: 110 })
+    .bindSheet(this.detailOpen, this.detailSheetBuilder(), {
+      preferType: SheetType.BOTTOM,
+      height: SheetSize.FIT_CONTENT,
+      dragBar: true,
+      showClose: true,
+      onDisappear: () => {
+        this.detailOpen = false;
+        this.detailItem = null;
+      }
+    })
   }
 
-  /** 左滑操作区：收藏 / 单独提取 */
+  /** 条目详情半模态：标题与叉叉由系统标题栏提供，完整识别文本在下方；高度随内容自适应，超长封顶后内部滚动 */
+  @Builder
+  detailSheetBuilder() {
+    Column({ space: 4 }) {
+      Row({ space: 8 }) {
+        Text(this.detailItem?.fileName ?? '')
+          .fontSize(18)
+          .fontWeight(FontWeight.Bold)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.MARQUEE })
+          .layoutWeight(1)
+      }
+      .width('100%')
+      .height(48)
+      .alignItems(VerticalAlign.Center)
+      // 右侧留出系统叉叉的位置
+      .padding({ right: 44, top: 8 })
+      Scroll() {
+        Column() {
+          Text(this.detailItem?.text ?? '')
+            .fontSize(14)
+            .lineHeight(22)
+            .fontColor($r('app.color.text_primary'))
+            .copyOption(CopyOptions.InApp)
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+      .align(Alignment.Top)
+      .scrollBar(BarState.Auto)
+      .constraintSize({ maxHeight: 480 })
+      .width('100%')
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 4, bottom: 16 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** 左滑操作区：单条识别 / 收藏 / 单独提取 */
   @Builder
   swipeEnd(it: AudioItem) {
     Row({ space: 8 }) {
+      Button() {
+        SymbolGlyph($r('sys.symbol.doc_text_badge_magnifyingglass'))
+          .fontSize(16)
+          .fontColor([$r('app.color.text_on_accent')])
+      }
+        .type(ButtonType.Circle)
+        .width(40)
+        .height(40)
+        .backgroundColor($r('app.color.accent_blue'))
+        .onClick(() => {
+          TranscriptionQueue.startSingle(it, (done: number, remain: number, current: string, text: string) => {
+            if (done >= 1 && current.length > 0) {
+              promptAction.showToast({ message: `识别完成：${current}`, duration: 2000 });
+              this.load();
+            }
+          });
+        })
       Button() {
         SymbolGlyph(this.isFav(it) ? $r('sys.symbol.star_fill') : $r('sys.symbol.star'))
           .fontSize(16)

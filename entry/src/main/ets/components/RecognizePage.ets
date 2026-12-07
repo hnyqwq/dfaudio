@@ -1,6 +1,7 @@
 import { AppState } from '../services/AppState';
 import { TranscriptionQueue } from '../services/TranscriptionQueue';
 import { RemoteCatalog, RemoteItem } from '../services/RemoteCatalog';
+import { AudioCategory, AudioItem, CATEGORY_NAMES } from '../core/model/AudioItem';
 import { common, Want } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { picker } from '@kit.CoreFileKit';
@@ -15,6 +16,7 @@ export struct RecognizePage {
   @State modelPath: string = '';
   @State running: boolean = TranscriptionQueue.isRunning();
   @State progressText: string = '';
+  @StorageLink('transcribeStatus') transcribeStatus: string = '';
   @State currentText: string = '';
   @StorageLink('logText') logText: string = '暂无日志';
   @State remoteModels: RemoteItem[] = [];
@@ -22,6 +24,10 @@ export struct RecognizePage {
   @State downloadPct: number = -1;
   @State downloadingUrl: string = '';
   @State downloadedNames: string[] = [];
+  @State modelNames: string[] = [];
+  @State zipNames: string[] = [];
+  @State scopeCat: number = -1;   // -1=全部，否则 AudioCategory 值
+  @State scopeZip: string = '';   // ''=全部分卷
 
   getStr(res: Resource): string {
     const ctx = AppStorage.get<common.UIAbilityContext>('context');
@@ -73,19 +79,53 @@ export struct RecognizePage {
     }
   }
 
+  /** 识别范围下拉选项：全部 + 语音/音乐 */
+  catOptions(): SelectOption[] {
+    return [
+      { value: '类别：全部' } as SelectOption,
+      { value: `类别：${CATEGORY_NAMES[AudioCategory.Voice]}` } as SelectOption,
+      { value: `类别：${CATEGORY_NAMES[AudioCategory.Music]}` } as SelectOption,
+    ];
+  }
+
+  /** 压缩包范围下拉选项：全部 + 各分卷名 */
+  zipOptions(): SelectOption[] {
+    return [
+      { value: '压缩包：全部' } as SelectOption,
+      ...this.zipNames.map((n: string) => { return { value: n } as SelectOption; })
+    ];
+  }
+
+  /** 模型下拉选项：全部已下载模型 */
+  modelOptions(): SelectOption[] {
+    return this.modelNames.map((m: string) => { return { value: m.split('/').pop() ?? m } as SelectOption; });
+  }
+
   async refreshModel(): Promise<void> {
     const ctx = AppStorage.get<common.UIAbilityContext>('context');
     if (ctx === undefined) return;
     const models = await TranscriptionQueue.findModels(ctx);
     // 记录已下载模型的文件名，用于隐藏在线模型列表里的下载按钮
     this.downloadedNames = models.map((m: string) => m.split('/').pop() ?? '');
+    // 模型下拉数据源（models > 1 时才渲染下拉）
+    this.modelNames = models;
+    // 已落盘分卷名单：识别范围选择用
+    try {
+      const zipDir = `${ctx.filesDir}/zips`;
+      this.zipNames = fs.accessSync(zipDir) ? await fs.listFile(zipDir) : [];
+    } catch (e) {
+      this.zipNames = [];
+    }
     if (models.length === 0) {
       this.modelPath = '';
       AppState.log('[recognize] no .bin model in files/models/');
+    } else if (this.modelPath.length > 0 && models.includes(this.modelPath)) {
+      // 保留用户已选模型（下拉选择后仍有效）
     } else {
       this.modelPath = models[0];
-      AppState.log(`[recognize] models found: ${models.length}, using ${this.modelPath}`);
     }
+    // 单条识别入口：分区页左滑"识别"用
+    AppStorage.setOrCreate('recModelPath', this.modelPath);
   }
 
   /** 手动导入模型：文件选择器选 .bin -> 拷入 files/models -> 刷新 */
@@ -128,9 +168,25 @@ export struct RecognizePage {
             .fontSize(13)
             .fontColor(this.modelPath.length > 0 ? $r('app.color.text_primary') : $r('app.color.text_secondary'))
             .maxLines(3)
+          if (this.modelNames.length > 1) {
+            Select(this.modelOptions())
+            .selected(this.modelNames.indexOf(this.modelPath))
+            .value(`使用模型：${this.modelPath.split('/').pop() ?? ''}`)
+            .fontColor($r('app.color.text_primary'))
+            .width('100%')
+            .onSelect((index: number) => {
+              this.modelPath = this.modelNames[index] ?? this.modelPath;
+              AppStorage.setOrCreate('recModelPath', this.modelPath);
+              AppState.log(`[recognize] model switched: ${this.modelPath}`);
+            })
+          }
           this.menuRow($r('sys.symbol.square_and_arrow_down'), $r('app.string.import_model_btn'),
             $r('app.string.import_model_desc'), async () => {
             await this.importModel();
+          })
+          this.menuRow($r('sys.symbol.arrow_counterclockwise'), $r('app.string.reset_empty_btn'),
+            $r('app.string.reset_empty_desc'), async () => {
+            await TranscriptionQueue.resetEmpty();
           })
         }
         .alignItems(HorizontalAlign.Start)
@@ -198,6 +254,28 @@ export struct RecognizePage {
         // 识别操作卡
         Column({ space: 12 }) {
           Text($r('app.string.recognize_title')).fontSize(17).fontWeight(FontWeight.Medium)
+          // 识别范围：类别 + 压缩包
+          Row({ space: 8 }) {
+            Select(this.catOptions())
+            .selected(this.scopeCat === -1 ? 0 : this.scopeCat + 1)
+            .value(this.scopeCat === -1 ? '类别：全部' : `类别：${CATEGORY_NAMES[this.scopeCat]}`)
+            .fontColor($r('app.color.text_primary'))
+            .layoutWeight(1)
+            .onSelect((index: number) => {
+              this.scopeCat = index === 0 ? -1 : index - 1;
+              AppStorage.setOrCreate('recScopeCat', this.scopeCat);
+            })
+            Select(this.zipOptions())
+            .selected(this.scopeZip === '' ? 0 : this.zipNames.indexOf(this.scopeZip) + 1)
+            .value(this.scopeZip === '' ? '压缩包：全部' : this.scopeZip)
+            .fontColor($r('app.color.text_primary'))
+            .layoutWeight(1)
+            .onSelect((index: number) => {
+              this.scopeZip = index === 0 ? '' : (this.zipNames[index - 1] ?? '');
+              AppStorage.setOrCreate('recScopeZip', this.scopeZip);
+            })
+          }
+          .width('100%')
           Button(this.running ? $r('app.string.stop_recognize') : $r('app.string.start_recognize'))
             .enabled(this.modelPath.length > 0)
             .onClick(() => {
@@ -222,10 +300,15 @@ export struct RecognizePage {
           if (this.progressText.length > 0) {
             Text(this.progressText).fontSize(14).fontColor($r('app.color.accent_blue'))
           }
+          if (this.transcribeStatus.length > 0) {
+            Text(this.transcribeStatus).fontSize(13).fontColor($r('app.color.text_secondary'))
+          }
           if (this.currentText.length > 0) {
             Text(this.currentText)
               .fontSize(13)
               .fontColor($r('app.color.text_primary'))
+              .maxLines(6)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
               .width('100%')
               .padding(12)
               .backgroundColor($r('app.color.card_background'))

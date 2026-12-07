@@ -1,4 +1,5 @@
 import { relationalStore } from '@kit.ArkData';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AudioItem, TranscribeStatus, AudioCategory } from '../model/AudioItem';
 
 const TABLE = 'items';
@@ -247,16 +248,20 @@ export class IndexDb {
     return items;
   }
 
-  /** 待识别队列：语音+音乐、状态为待识别/失败，跳过时长小于阈值的碎片与跳过关键词（时长未知 0 的条目照常进队列） */
-  async queryPending(limit: number, minDurationSec: number): Promise<AudioItem[]> {
+  /** 待识别队列：语音+音乐、状态为待识别/失败，跳过时长小于阈值的碎片与跳过关键词（时长未知 0 的条目照常进队列）
+   *  范围过滤：catOverride >= 0 时限定单个大类；zipRoot 非空时限定压缩包/来源目录 */
+  async queryPending(limit: number, minDurationSec: number, catOverride: number = -1, zipRoot: string = ''): Promise<AudioItem[]> {
     const s = this.store;
     if (s === null) return [];
+    const cats = catOverride >= 0 ? `${catOverride}` : `${AudioCategory.Voice}, ${AudioCategory.Music}`;
+    const conds = zipRoot !== '' ? ' AND Root = ?' : '';
+    const args: (number | string)[] = zipRoot !== '' ? [zipRoot, minDurationSec, limit] : [minDurationSec, limit];
     const rs = await s.querySql(
       `SELECT * FROM ${TABLE}
-       WHERE Category IN (${AudioCategory.Voice}, ${AudioCategory.Music})
+       WHERE Category IN (${cats})
          AND Status IN (${TranscribeStatus.Pending}, ${TranscribeStatus.Failed})
-         AND (DurationSec >= ? OR DurationSec <= 0)
-       ORDER BY id LIMIT ?`, [minDurationSec, limit]);
+         AND (DurationSec >= ? OR DurationSec <= 0)${conds}
+       ORDER BY id LIMIT ?`, args);
     const items: AudioItem[] = [];
     while (rs.goToNextRow()) {
       const it = new AudioItem();
@@ -276,15 +281,18 @@ export class IndexDb {
     return items;
   }
 
-  /** 待识别数量（剩余） */
-  async pendingCount(minDurationSec: number): Promise<number> {
+  /** 待识别数量（剩余），范围过滤与 queryPending 一致 */
+  async pendingCount(minDurationSec: number, catOverride: number = -1, zipRoot: string = ''): Promise<number> {
     const s = this.store;
     if (s === null) return 0;
+    const cats = catOverride >= 0 ? `${catOverride}` : `${AudioCategory.Voice}, ${AudioCategory.Music}`;
+    const conds = zipRoot !== '' ? ' AND Root = ?' : '';
+    const args: (number | string)[] = zipRoot !== '' ? [zipRoot, minDurationSec] : [minDurationSec];
     const rs = await s.querySql(
       `SELECT COUNT(*) AS C FROM ${TABLE}
-       WHERE Category IN (${AudioCategory.Voice}, ${AudioCategory.Music})
+       WHERE Category IN (${cats})
          AND Status IN (${TranscribeStatus.Pending}, ${TranscribeStatus.Failed})
-         AND DurationSec >= ?`, [minDurationSec]);
+         AND DurationSec >= ?${conds}`, args);
     let n = 0;
     if (rs.goToNextRow()) n = rs.getLong(rs.getColumnIndex('C'));
     rs.close();
@@ -295,6 +303,13 @@ export class IndexDb {
   async saveTranscription(item: AudioItem, text: string, segmentsJson: string, now: number): Promise<void> {
     const s = this.store;
     if (s === null) return;
+    // 诊断埋点：确认按 (FileName,Size) 能匹配到行
+    const cnt = await s.querySql(`SELECT COUNT(*) AS C FROM ${TABLE} WHERE FileName=? AND Size=?`,
+      [item.fileName, item.size]);
+    let matched = 0;
+    if (cnt.goToNextRow()) matched = cnt.getLong(cnt.getColumnIndex('C'));
+    cnt.close();
+    hilog.info(0x3200, 'DFAudio', '[识别] saveTranscription 匹配行数=%{public}d, 文本=%{public}d 字符', matched, text.length);
     await s.executeSql(
       `UPDATE ${TABLE} SET Text=?, SegmentsJson=?, Status=?, UpdatedAt=?
        WHERE FileName=? AND Size=?`,
@@ -314,6 +329,23 @@ export class IndexDb {
     if (s === null) return;
     await s.executeSql(
       `UPDATE ${TABLE} SET Status=${TranscribeStatus.Pending} WHERE Status=${TranscribeStatus.Running}`);
+  }
+
+  /** 把已识别但文本为空的条目重新排队（异常中断/识别失败被误标完成的条目），返回复位条数 */
+  async resetEmpty(): Promise<number> {
+    const s = this.store;
+    if (s === null) return 0;
+    const rs = await s.querySql(
+      `SELECT COUNT(*) AS C FROM ${TABLE} WHERE Status=${TranscribeStatus.Done} AND (Text IS NULL OR Text='')`);
+    let n = 0;
+    if (rs.goToNextRow()) n = rs.getLong(rs.getColumnIndex('C'));
+    rs.close();
+    if (n === 0) return 0;
+    await s.executeSql(
+      `UPDATE ${TABLE} SET Status=${TranscribeStatus.Pending}, UpdatedAt=? ` +
+      `WHERE Status=${TranscribeStatus.Done} AND (Text IS NULL OR Text='')`,
+      [Math.floor(Date.now() / 1000)]);
+    return n;
   }
 
   /** 已入库的全部 (FileName|Size) 集合：分卷 zip 跨包去重依据 */

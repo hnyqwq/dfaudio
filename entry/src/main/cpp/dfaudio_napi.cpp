@@ -209,17 +209,22 @@ static napi_value ExtractEntry(napi_env env, napi_callback_info info) {
 // whisper 桥接（whisper_bridge.cpp）
 #include "whisper_bridge.h"
 
-static napi_value WhisperLoad(napi_env env, napi_callback_info info) {
-    size_t argc = 1;
-    napi_value args[1];
-    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
-    char modelPath[1024] = {0};
-    if (argc >= 1) {
-        napi_get_value_string_utf8(env, args[0], modelPath, sizeof(modelPath), nullptr);
-    }
-    bool ok = whisperBridgeLoad(modelPath);
+static napi_value WhisperCancel(napi_env env, napi_callback_info info) {
+    whisperBridgeCancel();
     napi_value res;
-    napi_get_boolean(env, ok, &res);
+    napi_get_undefined(env, &res);
+    return res;
+}
+
+static napi_value WhisperProgress(napi_env env, napi_callback_info info) {
+    napi_value res;
+    napi_create_int32(env, whisperBridgeProgress(), &res);
+    return res;
+}
+
+static napi_value WhisperEncodeInfo(napi_env env, napi_callback_info info) {
+    napi_value res;
+    napi_create_int32(env, whisperBridgeEncodeInfo(), &res);
     return res;
 }
 
@@ -229,19 +234,111 @@ static napi_value WhisperLoaded(napi_env env, napi_callback_info info) {
     return res;
 }
 
+// 异步包装：whisper 加载/推理耗时数秒，绝不能阻塞主线程（appfreeze THREAD_BLOCK_6S）
+// 通过 napi_create_async_work 把实际工作调度到 libuv 工作线程，完成后在主线程 resolve Promise
+struct WhisperWork {
+    napi_deferred deferred;
+    napi_async_work work;
+    std::string modelPath;
+    std::string wavPath;
+    std::string language;
+    std::string text;
+    bool ok = false;
+};
+
+static void LoadExecute(napi_env env, void* data) {
+    auto* w = static_cast<WhisperWork*>(data);
+    w->ok = whisperBridgeLoad(w->modelPath);
+}
+
+static void LoadComplete(napi_env env, napi_status status, void* data) {
+    auto* w = static_cast<WhisperWork*>(data);
+    napi_value res;
+    napi_get_boolean(env, w->ok, &res);
+    napi_resolve_deferred(env, w->deferred, res);
+    napi_delete_async_work(env, w->work);
+    delete w;
+}
+
+static napi_value WhisperLoad(napi_env env, napi_callback_info info) {
+    size_t argc = 1;
+    napi_value args[1];
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+
+    auto* w = new WhisperWork();
+    if (argc >= 1) {
+        size_t len = 0;
+        napi_get_value_string_utf8(env, args[0], nullptr, 0, &len);
+        w->modelPath.resize(len);
+        napi_get_value_string_utf8(env, args[0], w->modelPath.data(), len + 1, &len);
+    }
+
+    napi_value promise;
+    napi_create_promise(env, &w->deferred, &promise);
+    napi_value name;
+    napi_create_string_utf8(env, "whisperLoad", NAPI_AUTO_LENGTH, &name);
+    napi_value failRes;
+    napi_get_boolean(env, false, &failRes);
+    if (napi_create_async_work(env, nullptr, name, LoadExecute, LoadComplete, w, &w->work) != napi_ok ||
+        napi_queue_async_work(env, w->work) != napi_ok) {
+        OH_LOG_INFO(LOG_APP, "[识别] async work 创建/入队失败 (load)");
+        napi_resolve_deferred(env, w->deferred, failRes);
+        napi_delete_async_work(env, w->work);
+        delete w;
+        return failRes;
+    }
+    return promise;
+}
+
+static void TranscribeExecute(napi_env env, void* data) {
+    auto* w = static_cast<WhisperWork*>(data);
+    w->text = whisperBridgeTranscribe(w->wavPath, w->language);
+    w->ok = true;
+}
+
+static void TranscribeComplete(napi_env env, napi_status status, void* data) {
+    auto* w = static_cast<WhisperWork*>(data);
+    napi_value res;
+    napi_create_string_utf8(env, w->text.c_str(), NAPI_AUTO_LENGTH, &res);
+    napi_resolve_deferred(env, w->deferred, res);
+    napi_delete_async_work(env, w->work);
+    delete w;
+}
+
 static napi_value WhisperTranscribe(napi_env env, napi_callback_info info) {
     size_t argc = 2;
     napi_value args[2];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
-    char wavPath[1024] = {0};
-    char language[32] = {0};
-    if (argc >= 1) napi_get_value_string_utf8(env, args[0], wavPath, sizeof(wavPath), nullptr);
-    if (argc >= 2) napi_get_value_string_utf8(env, args[1], language, sizeof(language), nullptr);
 
-    std::string text = whisperBridgeTranscribe(wavPath, language);
-    napi_value res;
-    napi_create_string_utf8(env, text.c_str(), NAPI_AUTO_LENGTH, &res);
-    return res;
+    auto* w = new WhisperWork();
+    if (argc >= 1) {
+        size_t len = 0;
+        napi_get_value_string_utf8(env, args[0], nullptr, 0, &len);
+        w->wavPath.resize(len);
+        napi_get_value_string_utf8(env, args[0], w->wavPath.data(), len + 1, &len);
+    }
+    if (argc >= 2) {
+        size_t len = 0;
+        napi_get_value_string_utf8(env, args[1], nullptr, 0, &len);
+        w->language.resize(len);
+        napi_get_value_string_utf8(env, args[1], w->language.data(), len + 1, &len);
+    }
+
+    napi_value promise;
+    napi_create_promise(env, &w->deferred, &promise);
+    napi_value name;
+    napi_create_string_utf8(env, "whisperTranscribe", NAPI_AUTO_LENGTH, &name);
+    napi_value emptyRes;
+    napi_create_string_utf8(env, "", NAPI_AUTO_LENGTH, &emptyRes);
+    if (napi_create_async_work(env, nullptr, name, TranscribeExecute, TranscribeComplete, w, &w->work) != napi_ok ||
+        napi_queue_async_work(env, w->work) != napi_ok) {
+        OH_LOG_INFO(LOG_APP, "[识别] async work 创建/入队失败 (transcribe)");
+        napi_resolve_deferred(env, w->deferred, emptyRes);
+        napi_delete_async_work(env, w->work);
+        delete w;
+        return emptyRes;
+    }
+    return promise;
 }
 
 EXTERN_C_START
@@ -251,6 +348,9 @@ static napi_value Init(napi_env env, napi_value exports) {
         {"extractEntry", nullptr, ExtractEntry, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"whisperLoad", nullptr, WhisperLoad, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"whisperLoaded", nullptr, WhisperLoaded, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"whisperCancel", nullptr, WhisperCancel, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"whisperProgress", nullptr, WhisperProgress, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"whisperEncodeInfo", nullptr, WhisperEncodeInfo, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"whisperTranscribe", nullptr, WhisperTranscribe, nullptr, nullptr, nullptr, napi_default, nullptr},
     };
     napi_define_properties(env, exports, sizeof(desc) / sizeof(desc[0]), desc);

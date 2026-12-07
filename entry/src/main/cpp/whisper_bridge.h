@@ -5,4 +5,7 @@
 bool whisperBridgeLoad(const std::string& modelPath);
 bool whisperBridgeLoaded();
 void whisperBridgeFree();
+void whisperBridgeCancel();
+int whisperBridgeProgress();
+int whisperBridgeEncodeInfo();
 std::string whisperBridgeTranscribe(const std::string& wavPath, const std::string& language);

@@ -4,11 +4,23 @@
 #include <string>
 #include <vector>
 #include <mutex>
+#include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstdint>
+#include <hilog/log.h>
+
+#undef LOG_DOMAIN
+#undef LOG_TAG
+#define LOG_DOMAIN 0x3200
+#define LOG_TAG "DFAudio"
 
 static whisper_context* g_ctx = nullptr;
 static std::mutex g_mutex;
+static std::atomic<bool> g_cancel{false};
+static std::atomic<int> g_progress{-1}; // 当前转写进度百分比，-1 = 空闲，-2 = 编码阶段
+static std::atomic<int> g_encodeSeg{0};  // 已开始的编码段数（每段约 30s 音频）
+static std::atomic<int> g_encodeTotal{0}; // 估算的编码总段数
 
 // ---------------- WAV 解码（支持 PCM16/PCM8/Float32，含重采样到 16k 单声道） ----------------
 
@@ -136,9 +148,49 @@ void whisperBridgeFree() {
     }
 }
 
-// 转写：返回分段文本拼接（\n 分隔），失败返回空串
+// 中止回调：ggml 约定返回 true = 中止计算
+static bool abortCallback(void*) {
+    if (g_cancel.load()) {
+        OH_LOG_INFO(LOG_APP, "[识别] abort_callback 触发，中断当前图计算");
+        return true;
+    }
+    return false;
+}
+
+void whisperBridgeCancel() {
+    OH_LOG_INFO(LOG_APP, "[识别] 收到取消请求（cancel flag 置位）");
+    g_cancel.store(true);
+}
+
+// 进度查询：返回当前转写进度百分比（0-100），-1 = 空闲/未开始
+int whisperBridgeProgress() {
+    return g_progress.load();
+}
+
+// 编码进度信息：返回值 = 已编码段数 + 1000*总段数（每段约 30s 音频）
+int whisperBridgeEncodeInfo() {
+    return g_encodeSeg.load() + 1000 * g_encodeTotal.load();
+}
+
+// 进度回调：whisper 在解码过程中周期性上报 0-100
+static void progressCallback(struct whisper_context*, struct whisper_state*, int progress, void*) {
+    g_progress.store(progress);
+}
+
+// 编码开始回调：编码阶段进度恒为 0%，用阶段标志区分，避免长时间 0% 被误判卡住
+static bool encoderBeginCallback(struct whisper_context*, struct whisper_state*, void*) {
+    g_encodeSeg.fetch_add(1);
+    g_progress.store(-2); // -2 = 编码阶段
+    return true;
+}
+
+// 转写：返回分段文本拼接（\n 分隔），失败或被中断返回空串
 std::string whisperBridgeTranscribe(const std::string& wavPath, const std::string& language) {
     std::lock_guard<std::mutex> lock(g_mutex);
+    g_cancel.store(false);
+    g_progress.store(0);
+    const auto t0 = std::chrono::steady_clock::now();
+    OH_LOG_INFO(LOG_APP, "[识别] transcribe 开始: %{public}s (lang=%{public}s)", wavPath.c_str(), language.c_str());
     if (g_ctx == nullptr) return "";
 
     std::vector<float> mono;
@@ -148,6 +200,10 @@ std::string whisperBridgeTranscribe(const std::string& wavPath, const std::strin
     std::vector<float> pcm16k;
     resampleTo16k(mono, rate, pcm16k);
     if (pcm16k.empty()) return "";
+
+    // 估算编码总段数：whisper 按 30s 窗口分段编码
+    g_encodeSeg.store(0);
+    g_encodeTotal.store((int)((pcm16k.size() / 16000 + 29) / 30));
 
     whisper_full_params params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
     params.print_progress = false;
@@ -159,8 +215,20 @@ std::string whisperBridgeTranscribe(const std::string& wavPath, const std::strin
     params.single_segment = false;
     params.language = language.empty() ? "zh" : language.c_str();
     params.n_threads = 4;
+    // 音乐等无语音音频置信度低会触发最多 5 次升温重试，导致整条极慢；游戏音频一遍解码即可
+    params.temperature_inc = 0.0f;
+    params.abort_callback = abortCallback;
+    params.abort_callback_user_data = nullptr;
+    params.progress_callback = progressCallback;
+    params.progress_callback_user_data = nullptr;
+    params.encoder_begin_callback = encoderBeginCallback;
+    params.encoder_begin_callback_user_data = nullptr;
 
     if (whisper_full(g_ctx, params, pcm16k.data(), (int)pcm16k.size()) != 0) {
+        g_progress.store(-1);
+        const long ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - t0).count();
+        OH_LOG_INFO(LOG_APP, "[识别] transcribe 结束(失败/被中断): %{public}ld ms, g_cancel=%{public}d", ms, g_cancel.load());
         return "";
     }
 
@@ -169,6 +237,12 @@ std::string whisperBridgeTranscribe(const std::string& wavPath, const std::strin
     for (int i = 0; i < n; i++) {
         const char* seg = whisper_full_get_segment_text(g_ctx, i);
         if (seg != nullptr) text += seg;
+    }
+    g_progress.store(-1);
+    {
+        const long ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - t0).count();
+        OH_LOG_INFO(LOG_APP, "[识别] transcribe 完成: %{public}ld ms, 文本 %{public}zu 字符", ms, text.size());
     }
     return text;
 }
