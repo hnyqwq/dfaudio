@@ -1,7 +1,7 @@
 import { AppState } from '../services/AppState';
 import { TranscriptionQueue } from '../services/TranscriptionQueue';
 import { RemoteCatalog, RemoteItem } from '../services/RemoteCatalog';
-import { AudioCategory, AudioItem, CATEGORY_NAMES } from '../core/model/AudioItem';
+import { AudioCategory, AudioItem, CATEGORY_NAME_RES } from '../core/model/AudioItem';
 import { common, Want } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { picker } from '@kit.CoreFileKit';
@@ -81,19 +81,30 @@ export struct RecognizePage {
 
   /** 识别范围下拉选项：全部 + 语音/音乐 */
   catOptions(): SelectOption[] {
+    const res = getContext(this).resourceManager;
     return [
-      { value: '类别：全部' } as SelectOption,
-      { value: `类别：${CATEGORY_NAMES[AudioCategory.Voice]}` } as SelectOption,
-      { value: `类别：${CATEGORY_NAMES[AudioCategory.Music]}` } as SelectOption,
+      { value: res.getStringSync($r('app.string.scope_all_cat')) } as SelectOption,
+      { value: res.getStringSync($r('app.string.scope_cat_fmt'), res.getStringSync(CATEGORY_NAME_RES[AudioCategory.Voice])) } as SelectOption,
+      { value: res.getStringSync($r('app.string.scope_cat_fmt'), res.getStringSync(CATEGORY_NAME_RES[AudioCategory.Music])) } as SelectOption
     ];
   }
 
   /** 压缩包范围下拉选项：全部 + 各分卷名 */
   zipOptions(): SelectOption[] {
+    const res = getContext(this).resourceManager;
     return [
-      { value: '压缩包：全部' } as SelectOption,
+      { value: res.getStringSync($r('app.string.scope_all_zip')) } as SelectOption,
       ...this.zipNames.map((n: string) => { return { value: n } as SelectOption; })
     ];
+  }
+
+  /** 类别名的本地化文案 */
+  catName(cat: number): string {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (cat < 0 || cat >= CATEGORY_NAME_RES.length) {
+      return ctx?.resourceManager.getStringSync($r('app.string.cat_all')) ?? '';
+    }
+    return ctx?.resourceManager.getStringSync(CATEGORY_NAME_RES[cat]) ?? '';
   }
 
   /** 模型下拉选项：全部已下载模型 */
@@ -258,7 +269,7 @@ export struct RecognizePage {
           Row({ space: 8 }) {
             Select(this.catOptions())
             .selected(this.scopeCat === -1 ? 0 : this.scopeCat + 1)
-            .value(this.scopeCat === -1 ? '类别：全部' : `类别：${CATEGORY_NAMES[this.scopeCat]}`)
+            .value(this.scopeCat === -1 ? getContext(this).resourceManager.getStringSync($r('app.string.scope_all_cat')) : getContext(this).resourceManager.getStringSync($r('app.string.scope_cat_fmt'), this.catName(this.scopeCat)))
             .fontColor($r('app.color.text_primary'))
             .layoutWeight(1)
             .onSelect((index: number) => {

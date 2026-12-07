@@ -1,7 +1,7 @@
 import { AppState } from '../services/AppState';
 import { PlayService } from '../services/PlayService';
 import { TranscriptionQueue } from '../services/TranscriptionQueue';
-import { AudioItem, CATEGORY_NAMES } from '../core/model/AudioItem';
+import { AudioItem, CATEGORY_NAMES, CATEGORY_NAME_RES } from '../core/model/AudioItem';
 import { BrowseFilter } from '../core/data/IndexDb';
 import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
@@ -129,6 +129,15 @@ export struct BrowsePage {
     promptAction.showToast({ message: ctx?.resourceManager.getStringSync($r('app.string.toast_extracted'), it.fileName) ?? '', duration: 2000 });
   }
 
+  /** 类别名的本地化文案（-1 = 全部） */
+  catName(cat: number): string {
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (cat < 0 || cat >= CATEGORY_NAME_RES.length) {
+      return ctx?.resourceManager.getStringSync($r('app.string.cat_all')) ?? '';
+    }
+    return ctx?.resourceManager.getStringSync(CATEGORY_NAME_RES[cat]) ?? CATEGORY_NAMES[cat];
+  }
+
   /** 大类切换后刷新子分类候选 */
   async refreshSubCats(): Promise<void> {
     if (!AppState.ready) return;
@@ -220,7 +229,7 @@ export struct BrowsePage {
         Scroll() {
           Row({ space: 8 }) {
             ForEach(CAT_OPTIONS, (opt: CatOption) => {
-              Text(opt.label)
+              Text(this.catName(opt.value))
                 .fontSize(13)
                 .padding({ left: 12, right: 12, top: 5, bottom: 5 })
                 .borderRadius(14)
@@ -233,7 +242,7 @@ export struct BrowsePage {
                   this.refreshSubCats();
                   this.load();
                 })
-            }, (opt: CatOption) => opt.label)
+            }, (opt: CatOption) => opt.value.toString())
           }
         }
         .scrollable(ScrollDirection.Horizontal)
@@ -399,7 +408,7 @@ export struct BrowsePage {
             Column({ space: 2 }) {
               Text(it.fileName).fontSize(15)
               Row({ space: 8 }) {
-                Text(CATEGORY_NAMES[it.category]).fontSize(12).fontColor($r('app.color.accent_blue'))
+                Text(this.catName(it.category)).fontSize(12).fontColor($r('app.color.accent_blue'))
                 if (it.subCategory.length > 0) {
                   Text(it.subCategory).fontSize(12).fontColor($r('app.color.text_secondary'))
                 }

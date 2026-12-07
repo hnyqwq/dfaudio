@@ -607,6 +607,46 @@
     {
       "name": "model_select_value",
       "value": "Model: %s"
+    },
+    {
+      "name": "cat_all",
+      "value": "All"
+    },
+    {
+      "name": "cat_name_voice",
+      "value": "Voice"
+    },
+    {
+      "name": "cat_name_sfx",
+      "value": "SFX"
+    },
+    {
+      "name": "cat_name_other",
+      "value": "Other"
+    },
+    {
+      "name": "cat_name_ui",
+      "value": "UI"
+    },
+    {
+      "name": "cat_name_music",
+      "value": "Music"
+    },
+    {
+      "name": "cat_name_ambient",
+      "value": "Ambient"
+    },
+    {
+      "name": "scope_all_cat",
+      "value": "Category: All"
+    },
+    {
+      "name": "scope_cat_fmt",
+      "value": "Category: %s"
+    },
+    {
+      "name": "scope_all_zip",
+      "value": "Archive: All"
     }
   ]
 }

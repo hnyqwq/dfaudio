@@ -10,6 +10,16 @@ export enum AudioCategory {
 
 export const CATEGORY_NAMES: string[] = ['语音', '音效', '其它', '界面', '音乐', '环境'];
 
+/** 各类别的本地化名称资源（顺序与 CATEGORY_NAMES 对应，渲染时经 resourceManager 取值） */
+export const CATEGORY_NAME_RES: Resource[] = [
+  $r('app.string.cat_name_voice'),
+  $r('app.string.cat_name_sfx'),
+  $r('app.string.cat_name_other'),
+  $r('app.string.cat_name_ui'),
+  $r('app.string.cat_name_music'),
+  $r('app.string.cat_name_ambient')
+];
+
 /** 识别状态：0=待识别 1=识别中 2=已完成 3=已跳过 4=失败 */
 export enum TranscribeStatus {
   Pending = 0,

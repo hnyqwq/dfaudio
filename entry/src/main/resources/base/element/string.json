@@ -607,6 +607,46 @@
     {
       "name": "model_select_value",
       "value": "使用模型：%s"
+    },
+    {
+      "name": "cat_all",
+      "value": "全部"
+    },
+    {
+      "name": "cat_name_voice",
+      "value": "语音"
+    },
+    {
+      "name": "cat_name_sfx",
+      "value": "音效"
+    },
+    {
+      "name": "cat_name_other",
+      "value": "其它"
+    },
+    {
+      "name": "cat_name_ui",
+      "value": "界面"
+    },
+    {
+      "name": "cat_name_music",
+      "value": "音乐"
+    },
+    {
+      "name": "cat_name_ambient",
+      "value": "环境"
+    },
+    {
+      "name": "scope_all_cat",
+      "value": "类别：全部"
+    },
+    {
+      "name": "scope_cat_fmt",
+      "value": "类别：%s"
+    },
+    {
+      "name": "scope_all_zip",
+      "value": "压缩包：全部"
     }
   ]
 }
