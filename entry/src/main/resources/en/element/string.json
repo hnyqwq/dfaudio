@@ -579,6 +579,34 @@
     {
       "name": "opensource_components",
       "value": "Third-party components: whisper.cpp (MIT), etc., each under its original license."
+    },
+    {
+      "name": "toast_queue_running",
+      "value": "A queue is running. Stop it before single-item recognition"
+    },
+    {
+      "name": "toast_no_model",
+      "value": "No model imported. Recognition unavailable"
+    },
+    {
+      "name": "toast_start_single",
+      "value": "Recognizing: %s"
+    },
+    {
+      "name": "toast_single_done",
+      "value": "Recognition finished: %s"
+    },
+    {
+      "name": "toast_single_aborted",
+      "value": "Recognition aborted, item reset"
+    },
+    {
+      "name": "toast_extracted",
+      "value": "Extracted: %s"
+    },
+    {
+      "name": "model_select_value",
+      "value": "Model: %s"
     }
   ]
 }

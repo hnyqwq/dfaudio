@@ -142,18 +142,21 @@ export class TranscriptionQueue {
   /** 单条识别：只转写指定音频（分区页左滑入口），完成或中断即退出 */
   static async startSingle(item: AudioItem, onProgress: (done: number, remain: number, current: string, text: string) => void): Promise<boolean> {
     hilog.info(0x3200, 'DFAudio', '[识别] startSingle 进入: %{public}s', item.fileName);
+    const ctx = AppStorage.get<common.UIAbilityContext>('context');
+    if (ctx === undefined) return false;
+    const res = ctx.resourceManager;
     if (TranscriptionQueue.running) {
-      promptAction.showToast({ message: '队列运行中，请先停止再单条识别', duration: 2000 });
+      promptAction.showToast({ message: res.getStringSync($r('app.string.toast_queue_running')), duration: 2000 });
       AppState.log('[识别] 队列运行中，请先停止再单条识别');
       return false;
     }
     const modelPath: string = AppStorage.get<string>('recModelPath') ?? '';
     if (modelPath.length === 0) {
-      promptAction.showToast({ message: '尚未导入模型，无法识别', duration: 2000 });
+      promptAction.showToast({ message: res.getStringSync($r('app.string.toast_no_model')), duration: 2000 });
       AppState.log('[识别] 尚未导入模型，无法识别');
       return false;
     }
-    promptAction.showToast({ message: `开始识别：${item.fileName}`, duration: 1500 });
+    promptAction.showToast({ message: res.getStringSync($r('app.string.toast_start_single'), item.fileName), duration: 1500 });
     const lang: string = AppStorage.get<string>('whisperLang') ?? 'zh';
     TranscriptionQueue.running = true;
     TranscriptionQueue.stopRequested = false;
@@ -163,8 +166,6 @@ export class TranscriptionQueue {
         AppState.log('[识别] 模型加载失败，无法单条识别');
         return false;
       }
-      const ctx = AppStorage.get<common.UIAbilityContext>('context');
-      if (ctx === undefined) return false;
       onProgress(0, 1, item.fileName, '');
       const local = await PlayService.materialize(item, ctx);
       if (local === null) {
@@ -197,12 +198,12 @@ export class TranscriptionQueue {
       if (TranscriptionQueue.stopRequested) {
         // 中断：复位为待识别
         await AppState.db.setStatus(item.id, TranscribeStatus.Pending, Math.floor(Date.now() / 1000));
-        promptAction.showToast({ message: '识别已中断，条目已复位', duration: 2000 });
+        promptAction.showToast({ message: res.getStringSync($r('app.string.toast_single_aborted')), duration: 2000 });
         return true;
       }
       await AppState.db.saveTranscription(item, text.trim(), '', Math.floor(Date.now() / 1000));
       onProgress(1, 0, item.fileName, text.trim());
-      promptAction.showToast({ message: `识别完成：${item.fileName}`, duration: 2000 });
+      promptAction.showToast({ message: res.getStringSync($r('app.string.toast_single_done'), item.fileName), duration: 2000 });
       hilog.info(0x3200, 'DFAudio', '[识别] startSingle 完成: %{public}s, 文本 %{public}d 字符', item.fileName, text.trim().length);
       AppState.log(`[识别] 单条完成: ${item.fileName}`);
       return true;

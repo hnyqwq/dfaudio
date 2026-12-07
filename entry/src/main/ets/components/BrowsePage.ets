@@ -126,7 +126,7 @@ export struct BrowsePage {
       await AppState.db.setKv('extractedItems', JSON.stringify(arr));
     }
     AppState.log(`[提取] 已保存: ${it.fileName}`);
-    promptAction.showToast({ message: `已提取：${it.fileName}`, duration: 2000 });
+    promptAction.showToast({ message: ctx?.resourceManager.getStringSync($r('app.string.toast_extracted'), it.fileName) ?? '', duration: 2000 });
   }
 
   /** 大类切换后刷新子分类候选 */
@@ -520,7 +520,7 @@ export struct BrowsePage {
         .onClick(() => {
           TranscriptionQueue.startSingle(it, (done: number, remain: number, current: string, text: string) => {
             if (done >= 1 && current.length > 0) {
-              promptAction.showToast({ message: `识别完成：${current}`, duration: 2000 });
+              // 完成提示由 startSingle 统一弹出，这里只刷新列表
               this.load();
             }
           });

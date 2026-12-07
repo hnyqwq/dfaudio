@@ -171,7 +171,7 @@ export struct RecognizePage {
           if (this.modelNames.length > 1) {
             Select(this.modelOptions())
             .selected(this.modelNames.indexOf(this.modelPath))
-            .value(`使用模型：${this.modelPath.split('/').pop() ?? ''}`)
+            .value(getContext(this).resourceManager.getStringSync($r('app.string.model_select_value'), this.modelPath.split('/').pop() ?? ''))
             .fontColor($r('app.color.text_primary'))
             .width('100%')
             .onSelect((index: number) => {

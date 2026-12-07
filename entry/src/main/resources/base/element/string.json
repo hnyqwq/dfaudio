@@ -579,6 +579,34 @@
     {
       "name": "opensource_components",
       "value": "第三方组件：whisper.cpp（MIT）等，各自遵循其原始协议。"
+    },
+    {
+      "name": "toast_queue_running",
+      "value": "队列运行中，请先停止再单条识别"
+    },
+    {
+      "name": "toast_no_model",
+      "value": "尚未导入模型，无法识别"
+    },
+    {
+      "name": "toast_start_single",
+      "value": "开始识别：%s"
+    },
+    {
+      "name": "toast_single_done",
+      "value": "识别完成：%s"
+    },
+    {
+      "name": "toast_single_aborted",
+      "value": "识别已中断，条目已复位"
+    },
+    {
+      "name": "toast_extracted",
+      "value": "已提取：%s"
+    },
+    {
+      "name": "model_select_value",
+      "value": "使用模型：%s"
     }
   ]
 }
