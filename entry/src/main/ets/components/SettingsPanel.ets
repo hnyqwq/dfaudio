@@ -1,6 +1,6 @@
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
-import { AppState } from '../services/AppState';
+import { AppState, logStr } from '../services/AppState';
 import { PRESETS, ClassifierPreset } from '../core/indexing/ClassifierPreset';
 import { DEFAULT_SERVER_BASE } from '../services/RemoteCatalog';
 import { TabSegmentButtonV2, SegmentButtonV2Item, SegmentButtonV2Items } from '@ohos.arkui.advanced.SegmentButtonV2';
@@ -53,7 +53,7 @@ export struct SettingsPanel {
     try {
       files = fs.listFileSync(dir);
     } catch (e) {
-      AppState.log(`[storage] ${label}: 目录不可读`);
+      AppState.log(logStr($r('app.string.log_storage_unreadable'), label));
       return 0;
     }
     for (const f of files) {
