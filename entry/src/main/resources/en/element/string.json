@@ -911,6 +911,302 @@
     {
       "name": "sort_duration",
       "value": "Duration"
+    },
+    {
+      "name": "tag_anniv2",
+      "value": "2nd Anniversary"
+    },
+    {
+      "name": "tag_anniv",
+      "value": "Anniversary"
+    },
+    {
+      "name": "tag_musicfest",
+      "value": "Music Festival"
+    },
+    {
+      "name": "tag_newyear",
+      "value": "New Year"
+    },
+    {
+      "name": "tag_xmas",
+      "value": "Christmas"
+    },
+    {
+      "name": "tag_birthday",
+      "value": "Birthday"
+    },
+    {
+      "name": "tag_easteregg",
+      "value": "Easter Egg"
+    },
+    {
+      "name": "tag_halloween",
+      "value": "Halloween"
+    },
+    {
+      "name": "tag_summer",
+      "value": "Summer"
+    },
+    {
+      "name": "tag_arknights",
+      "value": "Arknights Crossover"
+    },
+    {
+      "name": "tag_pandora",
+      "value": "Pandora"
+    },
+    {
+      "name": "tag_map_az3",
+      "value": "AZ3 Nuclear Plant"
+    },
+    {
+      "name": "tag_map_az5",
+      "value": "AZ5 (NPP Story)"
+    },
+    {
+      "name": "tag_map_npp",
+      "value": "NPP Nuclear Plant"
+    },
+    {
+      "name": "tag_map_space_station",
+      "value": "Space Transfer Station"
+    },
+    {
+      "name": "tag_map_space_center",
+      "value": "Space Center"
+    },
+    {
+      "name": "tag_map_power_station",
+      "value": "Power Station"
+    },
+    {
+      "name": "tag_map_samir_manor",
+      "value": "Samir Manor"
+    },
+    {
+      "name": "tag_map_naval_battle",
+      "value": "Naval Battle"
+    },
+    {
+      "name": "tag_map_monument",
+      "value": "Monument"
+    },
+    {
+      "name": "tag_map_collapse",
+      "value": "Collapse"
+    },
+    {
+      "name": "tag_map_derail",
+      "value": "Derail"
+    },
+    {
+      "name": "tag_map_cracked",
+      "value": "Cracked"
+    },
+    {
+      "name": "tag_map_fault",
+      "value": "Fault"
+    },
+    {
+      "name": "tag_map_crest",
+      "value": "Crest"
+    },
+    {
+      "name": "tag_map_shafted",
+      "value": "Shafted"
+    },
+    {
+      "name": "tag_map_prison",
+      "value": "Tide Prison"
+    },
+    {
+      "name": "tag_map_brakkesh",
+      "value": "Brakkesh"
+    },
+    {
+      "name": "tag_map_forest",
+      "value": "Forest"
+    },
+    {
+      "name": "tag_map_dam",
+      "value": "Zero Dam"
+    },
+    {
+      "name": "tag_map_island",
+      "value": "Island"
+    },
+    {
+      "name": "tag_map_harbor",
+      "value": "Harbor"
+    },
+    {
+      "name": "tag_side_havvk_in",
+      "value": "Havvk In-Game"
+    },
+    {
+      "name": "tag_side_havvk_out",
+      "value": "Havvk Out-Game"
+    },
+    {
+      "name": "tag_side_havvk",
+      "value": "Havvk"
+    },
+    {
+      "name": "tag_side_ahsarah",
+      "value": "Ahsarah"
+    },
+    {
+      "name": "tag_scene_entry_select",
+      "value": "Operator Select"
+    },
+    {
+      "name": "tag_scene_gamestart",
+      "value": "Match Start"
+    },
+    {
+      "name": "tag_scene_loading_video",
+      "value": "Loading Cinematic"
+    },
+    {
+      "name": "tag_scene_loading",
+      "value": "Loading Screen"
+    },
+    {
+      "name": "tag_scene_intro",
+      "value": "Intro"
+    },
+    {
+      "name": "tag_scene_settlement",
+      "value": "Settlement"
+    },
+    {
+      "name": "tag_scene_mvp",
+      "value": "MVP Showcase"
+    },
+    {
+      "name": "tag_scene_lobby",
+      "value": "Lobby"
+    },
+    {
+      "name": "tag_scene_quickmsg",
+      "value": "Quick Message"
+    },
+    {
+      "name": "tag_scene_marker",
+      "value": "Marking & Callouts"
+    },
+    {
+      "name": "tag_scene_combat_passive",
+      "value": "Combat Hints"
+    },
+    {
+      "name": "tag_scene_alert",
+      "value": "Situation Report"
+    },
+    {
+      "name": "tag_scene_skill",
+      "value": "Skill Voice"
+    },
+    {
+      "name": "tag_scene_callin",
+      "value": "Call-In"
+    },
+    {
+      "name": "tag_scene_evac",
+      "value": "Evacuation"
+    },
+    {
+      "name": "tag_scene_death",
+      "value": "Death"
+    },
+    {
+      "name": "tag_scene_cutscene",
+      "value": "Story Cutscene"
+    },
+    {
+      "name": "tag_scene_radio",
+      "value": "Radio"
+    },
+    {
+      "name": "tag_scene_roulette",
+      "value": "Roulette Event"
+    },
+    {
+      "name": "tag_scene_seasonquest",
+      "value": "Season Quest"
+    },
+    {
+      "name": "tag_scene_liveops",
+      "value": "Event"
+    },
+    {
+      "name": "tag_scene_inspect",
+      "value": "Inspect"
+    },
+    {
+      "name": "tag_scene_fishing",
+      "value": "Fishing"
+    },
+    {
+      "name": "tag_emote",
+      "value": "Emotes"
+    },
+    {
+      "name": "tag_breath",
+      "value": "Breathing"
+    },
+    {
+      "name": "tag_footstep",
+      "value": "Footsteps"
+    },
+    {
+      "name": "tag_explosion",
+      "value": "Explosion"
+    },
+    {
+      "name": "tag_minigame",
+      "value": "Mini-Game"
+    },
+    {
+      "name": "tag_unarmed",
+      "value": "Unarmed"
+    },
+    {
+      "name": "tag_ingame",
+      "value": "In-Game Common"
+    },
+    {
+      "name": "tag_mp_lobby",
+      "value": "Multiplayer Lobby"
+    },
+    {
+      "name": "tag_ambient",
+      "value": "Ambient"
+    },
+    {
+      "name": "tag_object",
+      "value": "Object Interaction"
+    },
+    {
+      "name": "tag_weapon",
+      "value": "Weapon"
+    },
+    {
+      "name": "tag_vehicle",
+      "value": "Vehicle"
+    },
+    {
+      "name": "tag_ui",
+      "value": "UI"
+    },
+    {
+      "name": "tag_music2",
+      "value": "Music"
+    },
+    {
+      "name": "tag_voice_line",
+      "value": "Character Lines"
     }
   ]
 }

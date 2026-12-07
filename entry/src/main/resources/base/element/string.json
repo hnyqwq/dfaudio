@@ -911,6 +911,302 @@
     {
       "name": "sort_duration",
       "value": "时长"
+    },
+    {
+      "name": "tag_anniv2",
+      "value": "二周年"
+    },
+    {
+      "name": "tag_anniv",
+      "value": "周年庆"
+    },
+    {
+      "name": "tag_musicfest",
+      "value": "音乐节"
+    },
+    {
+      "name": "tag_newyear",
+      "value": "新年"
+    },
+    {
+      "name": "tag_xmas",
+      "value": "圣诞"
+    },
+    {
+      "name": "tag_birthday",
+      "value": "生日"
+    },
+    {
+      "name": "tag_easteregg",
+      "value": "彩蛋"
+    },
+    {
+      "name": "tag_halloween",
+      "value": "万圣节"
+    },
+    {
+      "name": "tag_summer",
+      "value": "夏日"
+    },
+    {
+      "name": "tag_arknights",
+      "value": "明日方舟联动"
+    },
+    {
+      "name": "tag_pandora",
+      "value": "潘多拉"
+    },
+    {
+      "name": "tag_map_az3",
+      "value": "AZ3核电园区"
+    },
+    {
+      "name": "tag_map_az5",
+      "value": "AZ5(NPP剧情)"
+    },
+    {
+      "name": "tag_map_npp",
+      "value": "核电站NPP"
+    },
+    {
+      "name": "tag_map_space_station",
+      "value": "航天中转站"
+    },
+    {
+      "name": "tag_map_space_center",
+      "value": "航天基地"
+    },
+    {
+      "name": "tag_map_power_station",
+      "value": "发电站"
+    },
+    {
+      "name": "tag_map_samir_manor",
+      "value": "萨米尔庄园"
+    },
+    {
+      "name": "tag_map_naval_battle",
+      "value": "海战"
+    },
+    {
+      "name": "tag_map_monument",
+      "value": "纪念碑"
+    },
+    {
+      "name": "tag_map_collapse",
+      "value": "崩塌"
+    },
+    {
+      "name": "tag_map_derail",
+      "value": "脱轨"
+    },
+    {
+      "name": "tag_map_cracked",
+      "value": "裂隙"
+    },
+    {
+      "name": "tag_map_fault",
+      "value": "断层"
+    },
+    {
+      "name": "tag_map_crest",
+      "value": "峰顶"
+    },
+    {
+      "name": "tag_map_shafted",
+      "value": "竖井"
+    },
+    {
+      "name": "tag_map_prison",
+      "value": "潮汐监狱"
+    },
+    {
+      "name": "tag_map_brakkesh",
+      "value": "巴克什"
+    },
+    {
+      "name": "tag_map_forest",
+      "value": "森林"
+    },
+    {
+      "name": "tag_map_dam",
+      "value": "零号大坝"
+    },
+    {
+      "name": "tag_map_island",
+      "value": "海岛"
+    },
+    {
+      "name": "tag_map_harbor",
+      "value": "港口"
+    },
+    {
+      "name": "tag_side_havvk_in",
+      "value": "哈夫克·局内"
+    },
+    {
+      "name": "tag_side_havvk_out",
+      "value": "哈夫克·局外"
+    },
+    {
+      "name": "tag_side_havvk",
+      "value": "哈夫克"
+    },
+    {
+      "name": "tag_side_ahsarah",
+      "value": "阿萨拉"
+    },
+    {
+      "name": "tag_scene_entry_select",
+      "value": "选人入场"
+    },
+    {
+      "name": "tag_scene_gamestart",
+      "value": "对局开局"
+    },
+    {
+      "name": "tag_scene_loading_video",
+      "value": "载入CG"
+    },
+    {
+      "name": "tag_scene_loading",
+      "value": "载入界面"
+    },
+    {
+      "name": "tag_scene_intro",
+      "value": "开场"
+    },
+    {
+      "name": "tag_scene_settlement",
+      "value": "结算"
+    },
+    {
+      "name": "tag_scene_mvp",
+      "value": "MVP展示"
+    },
+    {
+      "name": "tag_scene_lobby",
+      "value": "大厅"
+    },
+    {
+      "name": "tag_scene_quickmsg",
+      "value": "快捷消息"
+    },
+    {
+      "name": "tag_scene_marker",
+      "value": "标记报点"
+    },
+    {
+      "name": "tag_scene_combat_passive",
+      "value": "战斗提示"
+    },
+    {
+      "name": "tag_scene_alert",
+      "value": "战况通报"
+    },
+    {
+      "name": "tag_scene_skill",
+      "value": "技能语音"
+    },
+    {
+      "name": "tag_scene_callin",
+      "value": "呼叫支援"
+    },
+    {
+      "name": "tag_scene_evac",
+      "value": "撤离"
+    },
+    {
+      "name": "tag_scene_death",
+      "value": "阵亡"
+    },
+    {
+      "name": "tag_scene_cutscene",
+      "value": "剧情过场"
+    },
+    {
+      "name": "tag_scene_radio",
+      "value": "电台"
+    },
+    {
+      "name": "tag_scene_roulette",
+      "value": "转盘活动"
+    },
+    {
+      "name": "tag_scene_seasonquest",
+      "value": "赛季任务"
+    },
+    {
+      "name": "tag_scene_liveops",
+      "value": "活动"
+    },
+    {
+      "name": "tag_scene_inspect",
+      "value": "检视"
+    },
+    {
+      "name": "tag_scene_fishing",
+      "value": "钓鱼"
+    },
+    {
+      "name": "tag_emote",
+      "value": "表情动作"
+    },
+    {
+      "name": "tag_breath",
+      "value": "呼吸/喘息"
+    },
+    {
+      "name": "tag_footstep",
+      "value": "脚步"
+    },
+    {
+      "name": "tag_explosion",
+      "value": "爆破"
+    },
+    {
+      "name": "tag_minigame",
+      "value": "小游戏"
+    },
+    {
+      "name": "tag_unarmed",
+      "value": "空手"
+    },
+    {
+      "name": "tag_ingame",
+      "value": "局内通用"
+    },
+    {
+      "name": "tag_mp_lobby",
+      "value": "多人大厅"
+    },
+    {
+      "name": "tag_ambient",
+      "value": "环境氛围"
+    },
+    {
+      "name": "tag_object",
+      "value": "物件交互"
+    },
+    {
+      "name": "tag_weapon",
+      "value": "武器"
+    },
+    {
+      "name": "tag_vehicle",
+      "value": "载具"
+    },
+    {
+      "name": "tag_ui",
+      "value": "界面"
+    },
+    {
+      "name": "tag_music2",
+      "value": "音乐"
+    },
+    {
+      "name": "tag_voice_line",
+      "value": "角色台词"
     }
   ]
 }

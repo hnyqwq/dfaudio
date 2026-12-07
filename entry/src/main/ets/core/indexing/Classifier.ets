@@ -1,4 +1,5 @@
 import { AudioCategory, AudioItem } from '../model/AudioItem';
+import { common } from '@kit.AbilityKit';
 
 // 规则表 1:1 移植自 DFAudioStudio.Core/Indexing/Classifier.cs
 const RX_OPERATOR = /(?:^|_)(?:Voice|Char|C|UI_C|Lobby_Character_C|Skin)(\d{3})(?:_|$)/i;
@@ -122,6 +123,98 @@ const SKIN_KEYS: string[] = [
   'BeyondTheStar', 'MadeOfFire', 'PosterGirl', 'SpotlightHunter', 'TheFear',
   'GotYou', 'Dawn', 'AnaisReborn', 'Claire', 'Nox', 'Zoya', 'Yukine', 'Sinea', 'Smee'
 ];
+
+interface TagResEntry { tag: string; res: Resource; }
+
+/** 标签显示翻译表：库内存储的中文标签 → 本地化资源（未收录的原样返回） */
+const TAG_RES: TagResEntry[] = [
+  { tag: '二周年', res: $r('app.string.tag_anniv2') },
+  { tag: '周年庆', res: $r('app.string.tag_anniv') },
+  { tag: '音乐节', res: $r('app.string.tag_musicfest') },
+  { tag: '新年', res: $r('app.string.tag_newyear') },
+  { tag: '圣诞', res: $r('app.string.tag_xmas') },
+  { tag: '生日', res: $r('app.string.tag_birthday') },
+  { tag: '彩蛋', res: $r('app.string.tag_easteregg') },
+  { tag: '万圣节', res: $r('app.string.tag_halloween') },
+  { tag: '夏日', res: $r('app.string.tag_summer') },
+  { tag: '明日方舟联动', res: $r('app.string.tag_arknights') },
+  { tag: '潘多拉', res: $r('app.string.tag_pandora') },
+  { tag: 'AZ3核电园区', res: $r('app.string.tag_map_az3') },
+  { tag: 'AZ5(NPP剧情)', res: $r('app.string.tag_map_az5') },
+  { tag: '核电站NPP', res: $r('app.string.tag_map_npp') },
+  { tag: '航天中转站', res: $r('app.string.tag_map_space_station') },
+  { tag: '航天基地', res: $r('app.string.tag_map_space_center') },
+  { tag: '发电站', res: $r('app.string.tag_map_power_station') },
+  { tag: '萨米尔庄园', res: $r('app.string.tag_map_samir_manor') },
+  { tag: '海战', res: $r('app.string.tag_map_naval_battle') },
+  { tag: '纪念碑', res: $r('app.string.tag_map_monument') },
+  { tag: '崩塌', res: $r('app.string.tag_map_collapse') },
+  { tag: '脱轨', res: $r('app.string.tag_map_derail') },
+  { tag: '裂隙', res: $r('app.string.tag_map_cracked') },
+  { tag: '断层', res: $r('app.string.tag_map_fault') },
+  { tag: '峰顶', res: $r('app.string.tag_map_crest') },
+  { tag: '竖井', res: $r('app.string.tag_map_shafted') },
+  { tag: '潮汐监狱', res: $r('app.string.tag_map_prison') },
+  { tag: '巴克什', res: $r('app.string.tag_map_brakkesh') },
+  { tag: '森林', res: $r('app.string.tag_map_forest') },
+  { tag: '零号大坝', res: $r('app.string.tag_map_dam') },
+  { tag: '海岛', res: $r('app.string.tag_map_island') },
+  { tag: '港口', res: $r('app.string.tag_map_harbor') },
+  { tag: '哈夫克·局内', res: $r('app.string.tag_side_havvk_in') },
+  { tag: '哈夫克·局外', res: $r('app.string.tag_side_havvk_out') },
+  { tag: '哈夫克', res: $r('app.string.tag_side_havvk') },
+  { tag: '阿萨拉', res: $r('app.string.tag_side_ahsarah') },
+  { tag: '选人入场', res: $r('app.string.tag_scene_entry_select') },
+  { tag: '对局开局', res: $r('app.string.tag_scene_gamestart') },
+  { tag: '载入CG', res: $r('app.string.tag_scene_loading_video') },
+  { tag: '载入界面', res: $r('app.string.tag_scene_loading') },
+  { tag: '开场', res: $r('app.string.tag_scene_intro') },
+  { tag: '结算', res: $r('app.string.tag_scene_settlement') },
+  { tag: 'MVP展示', res: $r('app.string.tag_scene_mvp') },
+  { tag: '大厅', res: $r('app.string.tag_scene_lobby') },
+  { tag: '快捷消息', res: $r('app.string.tag_scene_quickmsg') },
+  { tag: '标记报点', res: $r('app.string.tag_scene_marker') },
+  { tag: '战斗提示', res: $r('app.string.tag_scene_combat_passive') },
+  { tag: '战况通报', res: $r('app.string.tag_scene_alert') },
+  { tag: '战况通报', res: $r('app.string.tag_scene_alert') },
+  { tag: '技能语音', res: $r('app.string.tag_scene_skill') },
+  { tag: '呼叫支援', res: $r('app.string.tag_scene_callin') },
+  { tag: '撤离', res: $r('app.string.tag_scene_evac') },
+  { tag: '阵亡', res: $r('app.string.tag_scene_death') },
+  { tag: '剧情过场', res: $r('app.string.tag_scene_cutscene') },
+  { tag: '电台', res: $r('app.string.tag_scene_radio') },
+  { tag: '转盘活动', res: $r('app.string.tag_scene_roulette') },
+  { tag: '赛季任务', res: $r('app.string.tag_scene_seasonquest') },
+  { tag: '活动', res: $r('app.string.tag_scene_liveops') },
+  { tag: '检视', res: $r('app.string.tag_scene_inspect') },
+  { tag: '钓鱼', res: $r('app.string.tag_scene_fishing') },
+  { tag: '表情动作', res: $r('app.string.tag_emote') },
+  { tag: '呼吸/喘息', res: $r('app.string.tag_breath') },
+  { tag: '脚步', res: $r('app.string.tag_footstep') },
+  { tag: '爆破', res: $r('app.string.tag_explosion') },
+  { tag: '小游戏', res: $r('app.string.tag_minigame') },
+  { tag: '空手', res: $r('app.string.tag_unarmed') },
+  { tag: '局内通用', res: $r('app.string.tag_ingame') },
+  { tag: '多人大厅', res: $r('app.string.tag_mp_lobby') },
+  { tag: '环境氛围', res: $r('app.string.tag_ambient') },
+  { tag: '物件交互', res: $r('app.string.tag_object') },
+  { tag: '武器', res: $r('app.string.tag_weapon') },
+  { tag: '载具', res: $r('app.string.tag_vehicle') },
+  { tag: '界面', res: $r('app.string.tag_ui') },
+  { tag: '音乐', res: $r('app.string.tag_music2') },
+  { tag: '角色台词', res: $r('app.string.tag_voice_line') }
+];
+
+/** 标签显示翻译：库内标签 → 当前语言文案（未收录的原样返回） */
+export function tagStr(tag: string): string {
+  for (const t of TAG_RES) {
+    if (t.tag === tag) {
+      const ctx = AppStorage.get<common.UIAbilityContext>('context');
+      return ctx?.resourceManager.getStringSync(t.res) ?? tag;
+    }
+  }
+  return tag;
+}
 
 const VOICE_PREFIXES: string[] = [
   'Voice', 'Vocie', 'Lobby', 'NPC_', 'Emote_', 'Gesture_', 'Char_Voice', 'Dialogue', 'Subtitle'

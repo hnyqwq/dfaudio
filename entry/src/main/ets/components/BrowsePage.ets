@@ -2,6 +2,7 @@ import { AppState, logStr } from '../services/AppState';
 import { PlayService } from '../services/PlayService';
 import { TranscriptionQueue } from '../services/TranscriptionQueue';
 import { AudioItem, CATEGORY_NAMES, CATEGORY_NAME_RES } from '../core/model/AudioItem';
+import { tagStr } from '../core/indexing/Classifier';
 import { BrowseFilter } from '../core/data/IndexDb';
 import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
@@ -269,7 +270,7 @@ export struct BrowsePage {
                 this.load();
               })
             ForEach(this.subCats, (sub: string) => {
-              Text(sub)
+              Text(tagStr(sub))
                 .fontSize(12)
                 .padding({ left: 10, right: 10, top: 4, bottom: 4 })
                 .borderRadius(12)
@@ -411,7 +412,7 @@ export struct BrowsePage {
               Row({ space: 8 }) {
                 Text(this.catName(it.category)).fontSize(12).fontColor($r('app.color.accent_blue'))
                 if (it.subCategory.length > 0) {
-                  Text(it.subCategory).fontSize(12).fontColor($r('app.color.text_secondary'))
+                  Text(tagStr(it.subCategory)).fontSize(12).fontColor($r('app.color.text_secondary'))
                 }
                 if (it.sceneTag.length > 0) {
                   Text(it.sceneTag).fontSize(12).fontColor($r('app.color.text_secondary'))
