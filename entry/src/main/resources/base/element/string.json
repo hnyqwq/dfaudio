@@ -858,7 +858,7 @@
     },
     {
       "name": "log_zip_copy_fail",
-      "value": "[zip] 拷贝失败：%s"
+      "value": "[zip] 拷贝失败：%s (%s)"
     },
     {
       "name": "log_part_download_fail",

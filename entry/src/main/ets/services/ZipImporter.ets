@@ -43,12 +43,22 @@ export class ZipImporter {
     const name = ZipImporter.baseName(uri);
     const zipPath = `${zipDir}/${name}`;
 
-    // 拷入沙箱（选择器 URI 只读）
+    // 拷入沙箱：选择器 URI 不是沙箱路径，必须先 open 拿 fd，再按 fd 拷贝
+    let src: fs.File | null = null;
     try {
-      fs.copyFileSync(uri, zipPath);
+      src = fs.openSync(uri, fs.OpenMode.READ_ONLY);
+      fs.copyFileSync(src.fd, zipPath);
     } catch (e) {
-      AppState.log(logStr($r('app.string.log_zip_copy_fail'), name));
+      AppState.log(logStr($r('app.string.log_zip_copy_fail'), name, String(e)));
       return null;
+    } finally {
+      if (src !== null) {
+        try {
+          fs.closeSync(src);
+        } catch (e) {
+          // 关闭失败不影响导入
+        }
+      }
     }
 
     return ZipImporter.scanZipPath(context, zipPath, scanner);

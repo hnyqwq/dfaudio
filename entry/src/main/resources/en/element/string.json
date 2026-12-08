@@ -858,7 +858,7 @@
     },
     {
       "name": "log_zip_copy_fail",
-      "value": "[zip] Copy failed: %s"
+      "value": "[zip] Copy failed: %s (%s)"
     },
     {
       "name": "log_part_download_fail",
