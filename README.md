@@ -4,6 +4,10 @@ HarmonyOS（鸿蒙）端音频库浏览与离线语音识别应用。对大体�
 
 > 原项目：[DFAudioStudio（桌面版）](https://github.com/pufferpan/DFAudioStudio) —— 本应用为其鸿蒙端复刻实现，分类规则、索引结构与识别结果交换格式与桌面版互通。
 
+## 下载 Download
+
+正式版（华为应用市场）：[https://appgallery.huawei.com/app/detail?id=yylx.hnyqwq.dfaudio](https://appgallery.huawei.com/app/detail?id=yylx.hnyqwq.dfaudio)
+
 与桌面版共用同一套数据结构与识别结果交换格式，两端互通。
 
 ## 功能特性 Features
